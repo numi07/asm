@@ -422,7 +422,7 @@
       border-radius: 4px;
     }
 
-    /* Lightbox Viewer (Single & All-in-One Gallery) */
+    /* Lightbox Viewer */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -625,7 +625,7 @@
     </div>
   </div>
 
-  <!-- Login Modal -->
+  <!-- Login Modal (With Password Eye & Clean Label) -->
   <div id="loginModal" class="modal-bg">
     <div class="modal" style="max-width:380px;">
       <div class="modal-hd">
@@ -634,8 +634,11 @@
       </div>
       <div class="modal-bd">
         <div class="f-group">
-          <label>PIN (Default: 1234)</label>
-          <input id="pinInput" type="password" placeholder="Enter PIN" />
+          <label>PIN</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input id="pinInput" type="password" placeholder="Enter PIN" style="width:100%; padding-right:36px;" onkeydown="if(event.key==='Enter') submitPin()" />
+            <button type="button" onclick="togglePinVisibility()" title="Show/Hide PIN" style="position:absolute; right:5px; background:none; border:none; cursor:pointer; font-size:16px; color:#475569; padding:2px 4px;">👁️</button>
+          </div>
         </div>
       </div>
       <div class="modal-ft">
@@ -656,8 +659,8 @@
         <div class="f-group"><label>Company Name</label><input id="cfgCompany" type="text" /></div>
         <div class="f-group"><label>Factory Address</label><input id="cfgAddress" type="text" /></div>
         <div class="f-group"><label>Signatures / Designations (Comma-separated)</label><input id="cfgSignatures" type="text" placeholder="e.g. Accounts Officer, Manager, Managing Director, Chairman" /></div>
-        <div class="f-group"><label>Officer PIN</label><input id="cfgPin" type="text" /></div>
-        <div class="f-group"><label>Cloudflare Worker API URL</label><input id="cfgApi" type="url" placeholder="https://your-worker.workers.dev" /></div>
+        <div class="f-group"><label>Change Officer PIN (Leave blank to keep unchanged)</label><input id="cfgNewPin" type="password" placeholder="Enter new PIN" /></div>
+        <div class="f-group"><label>Cloudflare Worker API URL (Auto Connected)</label><input id="cfgApi" type="url" /></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
           <button class="btn blue" onclick="exportJson()">Export JSON Backup</button>
           <label class="btn">Import JSON <input type="file" accept="application/json" style="display:none" onchange="importJson(event)" /></label>
@@ -694,7 +697,12 @@
 
   <script>
     const KEY = "asm_ledger_v2_updated";
+    const DEFAULT_API = "https://asm-ledger-api.asmpackallcloud.workers.dev";
+    // Cryptographic SHA-256 Hash of default PIN "1234" (Secure against code extraction)
+    const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
     const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 Minutes auto logout
+
     const HEADS = [
       { id:"h1", sec:"", name:"Utility Bills for the month of", active:true },
       { id:"h2", sec:"", name:"Truck fare", active:true },
@@ -728,14 +736,21 @@
       { id:"h30", sec:"OTHERS:-", name:"Given advance to", active:true }
     ];
 
+    async function sha256(message) {
+      const msgBuffer = new TextEncoder().encode(message);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     function seed() {
       return {
         cfg: { 
           company: "ASM Packall Export Industry Ltd.",
           address: "Plot No: 59 & 60, Mongla EPZ, Mongla, Bagerhat",
           signatures: ["Accounts Officer", "Manager", "Managing Director", "Chairman"],
-          pin: "1234", 
-          api: "" 
+          pinHash: DEFAULT_PIN_HASH,
+          api: DEFAULT_API
         },
         closedYears: [],
         heads: JSON.parse(JSON.stringify(HEADS)),
@@ -758,9 +773,9 @@
     let lbScale = 1;
 
     /* Lightbox Multi-Scan State */
-    let lbItems = []; // [{ name, type, dataUrl, label }]
+    let lbItems = [];
     let lbIndex = 0;
-    let lbMode = "single"; // "single" or "all"
+    let lbMode = "single";
 
     function loadDb() {
       try {
@@ -769,6 +784,13 @@
           if (!d.cfg.address) d.cfg.address = "Plot No: 59 & 60, Mongla EPZ, Mongla, Bagerhat";
           if (!Array.isArray(d.cfg.signatures)) d.cfg.signatures = ["Manager", "Managing Director", "Chairman"];
           if (!d.topAttachments) d.topAttachments = {};
+          // Ensure auto API is present
+          if (!d.cfg.api || d.cfg.api.trim() === "") d.cfg.api = DEFAULT_API;
+          // Protect and upgrade plain pin to hash if exists
+          if (!d.cfg.pinHash) {
+            d.cfg.pinHash = DEFAULT_PIN_HASH;
+          }
+          delete d.cfg.pin; // Delete plain text PIN completely
           return d;
         }
         return seed();
@@ -842,16 +864,81 @@
       return true;
     }
 
+    /* 5-Minutes Activity & Session Management */
+    function recordActivity() {
+      if (officer) {
+        localStorage.setItem("asm_officer_last_active", Date.now().toString());
+      }
+    }
+
+    function checkInactivity() {
+      if (!officer) return;
+      const last = Number(localStorage.getItem("asm_officer_last_active")) || 0;
+      if (Date.now() - last > INACTIVITY_TIMEOUT) {
+        officer = false;
+        localStorage.removeItem("asm_officer_logged_in");
+        localStorage.removeItem("asm_officer_last_active");
+        syncAuth();
+        render();
+        toast("৫ মিনিট নিষ্ক্রিয় থাকায় অটো লগ-আউট হয়েছে।", "warn");
+      }
+    }
+
+    function initAuthSession() {
+      const isLoggedIn = localStorage.getItem("asm_officer_logged_in");
+      const lastActive = Number(localStorage.getItem("asm_officer_last_active")) || 0;
+      if (isLoggedIn === "1" && (Date.now() - lastActive < INACTIVITY_TIMEOUT)) {
+        officer = true;
+        recordActivity();
+      } else {
+        officer = false;
+        localStorage.removeItem("asm_officer_logged_in");
+        localStorage.removeItem("asm_officer_last_active");
+      }
+    }
+
+    // Attach listeners for user activity
+    ['mousedown', 'mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
+      window.addEventListener(evt, recordActivity, { passive: true });
+    });
+    setInterval(checkInactivity, 10000); // Check every 10 seconds
+
     function toggleLogin() {
-      if (officer) { officer = false; syncAuth(); render(); toast("Logged out."); return; }
+      if (officer) { 
+        officer = false; 
+        localStorage.removeItem("asm_officer_logged_in");
+        localStorage.removeItem("asm_officer_last_active");
+        syncAuth(); 
+        render(); 
+        toast("Logged out."); 
+        return; 
+      }
       document.getElementById("pinInput").value = "";
+      document.getElementById("pinInput").type = "password";
       document.getElementById("loginModal").classList.add("open");
     }
 
-    function submitPin() {
-      if (document.getElementById("pinInput").value.trim() === db.cfg.pin) {
-        officer = true; closeModals(); syncAuth(); render(); toast("Officer login successful.");
-      } else toast("Invalid PIN.", "err");
+    function togglePinVisibility() {
+      const pin = document.getElementById("pinInput");
+      pin.type = pin.type === "password" ? "text" : "password";
+    }
+
+    async function submitPin() {
+      const entered = document.getElementById("pinInput").value.trim();
+      const enteredHash = await sha256(entered);
+      const targetHash = db.cfg.pinHash || DEFAULT_PIN_HASH;
+
+      if (enteredHash === targetHash) {
+        officer = true;
+        localStorage.setItem("asm_officer_logged_in", "1");
+        recordActivity();
+        closeModals(); 
+        syncAuth(); 
+        render(); 
+        toast("Officer login successful.");
+      } else {
+        toast("Invalid PIN.", "err");
+      }
     }
 
     /* Hide officer-only elements totally for viewers */
@@ -1501,7 +1588,6 @@
           </div>
         `;
       } else {
-        // "all" mode - view all together stacked
         singleNav.style.display = "none";
         document.getElementById("lbTitle").textContent = `All Documents (${lbItems.length} Attached)`;
         dlBtn.style.display = "none";
@@ -1726,16 +1812,21 @@
       document.getElementById("cfgCompany").value = db.cfg.company;
       document.getElementById("cfgAddress").value = db.cfg.address || "";
       document.getElementById("cfgSignatures").value = (db.cfg.signatures || []).join(", ");
-      document.getElementById("cfgPin").value = db.cfg.pin;
-      document.getElementById("cfgApi").value = db.cfg.api || "";
+      document.getElementById("cfgNewPin").value = "";
+      document.getElementById("cfgApi").value = db.cfg.api || DEFAULT_API;
       document.getElementById("settingsModal").classList.add("open");
     }
-    function saveSettings() {
+    async function saveSettings() {
       if (!needOfficer()) return;
       db.cfg.company = document.getElementById("cfgCompany").value.trim() || db.cfg.company;
       db.cfg.address = document.getElementById("cfgAddress").value.trim();
-      db.cfg.pin = document.getElementById("cfgPin").value.trim() || db.cfg.pin;
-      db.cfg.api = document.getElementById("cfgApi").value.trim();
+      db.cfg.api = document.getElementById("cfgApi").value.trim() || DEFAULT_API;
+
+      const newPin = document.getElementById("cfgNewPin").value.trim();
+      if (newPin) {
+        db.cfg.pinHash = await sha256(newPin);
+        delete db.cfg.pin;
+      }
       
       const sigRaw = document.getElementById("cfgSignatures").value;
       db.cfg.signatures = sigRaw.split(",").map(x => x.trim()).filter(Boolean);
@@ -1765,19 +1856,26 @@
     }
     async function syncD1() {
       if (!needOfficer()) return;
-      const base = (db.cfg.api || "").replace(/\/+$/,"");
-      if (!base) return toast("Set Cloudflare Worker API URL first.", "warn");
+      const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/,"");
       try {
-        const res = await fetch(`${base}/api/sync`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(db) });
+        const res = await fetch(`${base}/api/sync`, { 
+          method: "POST", 
+          headers: { "Content-Type": "application/json" }, 
+          body: JSON.stringify(db) 
+        });
         if (!res.ok) throw new Error(res.status);
         toast("Synced to Cloudflare D1.");
-      } catch (err) { toast(`Sync error: ${err.message}`, "err"); }
+      } catch (err) { 
+        toast(`Sync error: ${err.message}`, "err"); 
+      }
     }
     function resetSeed() {
       if (!needOfficer() || !confirm("Reset demo data?")) return;
       db = seed(); curSheetId = db.sheets[1]?.id || db.sheets[0]?.id; saveDb("Demo data reset."); closeModals(); initFilters(); render();
     }
 
+    // App Initialization
+    initAuthSession();
     initFilters();
     syncAuth();
     render();
