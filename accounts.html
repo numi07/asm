@@ -3,1603 +3,1539 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASM Packall — Daily & Monthly Receipt & Payment Sheet</title>
-  <meta name="theme-color" content="#0f172a" />
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans Bengali -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
-
+  <title>Daily Receipt & Payment Sheet — ASM Packall Export Industry Ltd.</title>
   <style>
     :root {
-      --font-sans: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      --bg: #eef1f5;
+      --surface: #ffffff;
+      --ink: #111827;
+      --muted: #4b5563;
+      --line: #374151;
+      --line-soft: #9ca3af;
+      --accent: #0f172a;
+      --accent-2: #1d4ed8;
+      --danger: #b91c1c;
+      --warn: #b45309;
+      --ok: #047857;
+      --row-alt: #f9fafb;
     }
 
-    body {
-      font-family: var(--font-sans);
+    * { box-sizing: border-box; }
+    html, body {
       margin: 0;
       padding: 0;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
     }
 
-    .tabular-nums {
+    .num {
       font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
     }
 
-    /* Crisp White Paper Sheet Styling (Always print-ready white even in dark app chrome) */
-    .accounting-paper {
-      background: #ffffff;
-      color: #000000;
+    /* App Shell */
+    .app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    }
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .role-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+      border: 1px solid rgba(255,255,255,.25);
+    }
+    .role-pill.officer {
+      background: #047857;
+      border-color: #34d399;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    button, select, input {
+      font: inherit;
+    }
+    .btn {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn.primary { background: var(--accent-2); color: #fff; border-color: var(--accent-2); }
+    .btn.primary:hover { background: #1e40af; }
+    .btn.success { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+    .btn.ghost:hover { background: rgba(255,255,255,.12); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .nav-strip {
+      background: #fff;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .filters label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .filters select, .filters input {
+      padding: 4px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .sheet-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 14px;
+      background: #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
+      align-items: center;
+      position: sticky;
+      top: 52px;
+      z-index: 20;
+    }
+    .sheet-chip {
+      flex: 0 0 auto;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #94a3b8;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sheet-chip.active {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: var(--accent-2);
+    }
+
+    .status-banner {
+      max-width: 960px;
+      margin: 10px auto 0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.warn { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; }
+    .status-banner.ok { background: #d1fae5; border: 1px solid #10b981; color: #064e3b; }
+    .status-banner.err { background: #fee2e2; border: 1px solid #ef4444; color: #7f1d1d; }
+
+    /* A4 Sheet Container */
+    .workspace {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .a4-sheet {
       width: 100%;
       max-width: 210mm;
-      margin: 0 auto;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
-      padding: 10mm 10mm 8mm 10mm;
-      box-sizing: border-box;
-      border-radius: 4px;
+      background: var(--surface);
+      padding: 8mm 9mm;
+      box-shadow: 0 6px 24px rgba(15,23,42,.12);
+      border: 1px solid #cbd5e1;
+      color: #000;
     }
-
-    .sheet-title-underline {
+    .sheet-header {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .company-name {
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .sheet-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-top: 2px;
       text-decoration: underline;
       text-underline-offset: 2px;
     }
+    .sheet-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 6px;
+      padding: 0 2px;
+    }
+    .editable-inline {
+      border-bottom: 1px dashed #64748b;
+      padding: 0 4px;
+      cursor: pointer;
+    }
 
-    /* Exact Monochrome Grid matching the uploaded sample sheet */
-    table.sheet-grid {
+    /* Sample-Matched Grid */
+    table.sheet-table {
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
       font-size: 11px;
-      line-height: 1.25;
-      color: #000000;
     }
-
-    table.sheet-grid th,
-    table.sheet-grid td {
-      border: 1px solid #000000;
+    table.sheet-table th,
+    table.sheet-table td {
+      border: 1px solid var(--line);
       padding: 2.5px 5px;
       vertical-align: middle;
-      word-wrap: break-word;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-
-    table.sheet-grid thead th {
+    table.sheet-table thead th {
+      background: #f3f4f6;
       font-weight: 700;
       text-align: center;
-      background-color: #f3f4f6;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-      padding: 4px 5px;
     }
+    .col-recv { width: 22%; }
+    .col-recv-amt { width: 13%; }
+    .col-pay { width: 39%; }
+    .col-vr { width: 11%; }
+    .col-pay-amt { width: 15%; }
 
-    .row-clickable {
+    .section-row td {
+      font-weight: 700;
+      background: #f8fafc;
+    }
+    .head-click {
       cursor: pointer;
-      transition: background-color 0.12s ease;
     }
-    .row-clickable:hover {
-      background-color: #eff6ff !important;
+    .head-click:hover {
+      background: #eff6ff;
     }
-
-    .section-header-cell {
+    .attach-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 4px;
+      font-size: 10px;
+      border-radius: 3px;
+      background: #dbeafe;
+      color: #1e40af;
       font-weight: 700;
-      background-color: #fafafa;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
     }
-
-    .double-bottom {
-      border-bottom: 3px double #000000 !important;
+    .total-row td {
+      font-weight: 700;
+      background: #f3f4f6;
     }
+    .grand-total td {
+      font-weight: 700;
+      border-top: 2px solid #000;
+      border-bottom: 3px double #000;
+      background: #eef2ff;
+    }
+    .neg-warn { color: var(--danger); font-weight: 700; }
 
-    .sig-line {
-      border-top: 1px solid #000000;
-      padding-top: 4px;
+    /* Signature Footer */
+    .sig-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 42px;
       text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .sig-line {
+      border-top: 1px solid #000;
+      padding-top: 4px;
+    }
+
+    /* Scroll View Controls */
+    .scroll-controls {
+      width: 100%;
+      max-width: 210mm;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      background: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+    .jump-btn {
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 4px;
+      border: 1px solid #94a3b8;
+      background: #f8fafc;
+      cursor: pointer;
       font-weight: 600;
-      font-size: 11.5px;
     }
+    .jump-btn:hover { background: #dbeafe; }
 
-    .num-right {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    /* Inline dark mode for app chrome only */
-    body.dark-chrome {
-      background-color: #0f172a;
-      color: #f8fafc;
-    }
-    body.light-chrome {
-      background-color: #e2e8f0;
-      color: #0f172a;
-    }
-
-    /* Responsive horizontal scroll wrapper for small mobile screens */
-    .paper-scroll-wrapper {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 12px 8px 36px 8px;
-    }
-
-    @media (max-width: 680px) {
-      .accounting-paper {
-        min-width: 680px;
-      }
-    }
-
-    /* Modal Backdrop */
+    /* Modals */
     .modal-backdrop {
-      background: rgba(15, 23, 42, 0.6);
-      backdrop-filter: blur(2px);
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,.3);
+    }
+    .modal-head {
+      padding: 12px 16px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-foot {
+      padding: 10px 16px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: #f8fafc;
+    }
+    .voucher-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+    .field input, .field select {
+      padding: 6px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      background: #fff;
     }
 
-    /* STRICT A4 PRINT STYLES */
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.88);
+      display: none;
+      flex-direction: column;
+      z-index: 80;
+      color: #fff;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-top {
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,0,0,.5);
+    }
+    .lightbox-stage {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      transition: transform .15s ease;
+      background: #fff;
+    }
+    .lightbox-stage iframe {
+      width: 92vw;
+      height: 82vh;
+      border: 0;
+      background: #fff;
+    }
+
+    /* A4 Print Rules */
     @page {
       size: A4 portrait;
-      margin: 6mm;
+      margin: 7mm;
     }
-
     @media print {
-      body,
-      body.dark-chrome,
-      body.light-chrome {
-        background: #ffffff !important;
-        color: #000000 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-
-      .no-print {
+      body { background: #fff; }
+      .app-bar, .nav-strip, .sheet-strip, .status-banner, .scroll-controls, .modal-backdrop, .lightbox {
         display: none !important;
       }
-
-      .paper-scroll-wrapper {
-        overflow: visible !important;
-        padding: 0 !important;
+      .workspace {
+        padding: 0;
+        gap: 0;
       }
-
-      .accounting-paper {
-        max-width: 100% !important;
-        min-width: 0 !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 2mm 2mm 0 2mm !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
+      .a4-sheet {
+        box-shadow: none;
+        border: none;
+        max-width: none;
+        width: 100%;
+        padding: 0;
+        page-break-after: always;
+        break-after: page;
       }
-
-      table.sheet-grid {
-        font-size: 9.8px !important;
-        line-height: 1.18 !important;
+      .a4-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
       }
-
-      table.sheet-grid th,
-      table.sheet-grid td {
-        padding: 2px 4px !important;
-      }
-
-      .row-clickable:hover {
-        background: transparent !important;
-      }
-
-      .sig-block {
-        margin-top: 22px !important;
-      }
-
-      .voucher-badge {
-        display: none !important;
-      }
+      .head-click:hover { background: transparent; }
     }
   </style>
 </head>
-<body class="light-chrome min-h-screen">
-
-  <!-- ==================== APP TOOLBAR (HIDDEN ON PRINT) ==================== -->
-  <header class="no-print sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-700">
-    <div class="max-w-7xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <!-- Brand -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950 text-sm shadow">
-          AP
-        </div>
-        <div>
-          <h1 class="text-sm font-bold leading-tight tracking-tight" id="toolbarCompanyName">ASM Packall Export Industry Ltd.</h1>
-          <div class="flex items-center gap-2 text-[11px] text-slate-300">
-            <span id="roleBadge" class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-medium">Viewer (Read-Only)</span>
-            <span id="syncStatusBadge" class="hidden sm:inline text-emerald-400">● Local Ready</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Primary View Tabs -->
-      <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-xs font-medium">
-        <button id="tabDailyBtn" onclick="switchView('daily')" class="px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition">
-          Daily Sheet
-        </button>
-        <button id="tabMonthlyBtn" onclick="switchView('monthly')" class="px-3 py-1.5 rounded-md text-slate-300 hover:text-white transition">
-          Monthly Top Sheet
-        </button>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <button onclick="openHeadsModal()" id="btnManageHeads" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium transition">
-          Heads
-        </button>
-        <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium transition" title="Settings, Backup & Cloudflare D1 Sync">
-          Settings / Sync
-        </button>
-        <button onclick="toggleChromeTheme()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium transition" title="Toggle Dark/Light App Chrome">
-          🌓
-        </button>
-        <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow transition">
-          🖨 Print A4
-        </button>
-        <button id="btnAuth" onclick="openAuthModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition">
-          Login
-        </button>
-      </div>
+<body>
+  <header class="app-bar">
+    <div class="app-brand">
+      <span>Receipt & Payment Ledger</span>
+      <span id="rolePill" class="role-pill">Viewer (Read-Only)</span>
+      <span id="storageInfo" class="role-pill">Local Storage</span>
     </div>
-
-    <!-- Navigation Sub-Bar: Year / Month / Sheet Picker + One-Click New Sheet -->
-    <div class="bg-slate-800/95 border-t border-slate-700/80 px-3 py-2">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="flex items-center gap-1 text-slate-300">
-            Year:
-            <select id="selectYear" onchange="onYearChange()" class="bg-slate-900 border border-slate-600 text-white rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"></select>
-          </label>
-          <span id="yearClosedTag" class="hidden px-2 py-0.5 rounded bg-amber-600/30 border border-amber-500/60 text-amber-200 font-semibold">
-            🔒 Year Closed
-          </span>
-
-          <label class="flex items-center gap-1 text-slate-300">
-            Month:
-            <select id="selectMonth" onchange="onMonthChange()" class="bg-slate-900 border border-slate-600 text-white rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-500"></select>
-          </label>
-
-          <label id="sheetPickerWrap" class="flex items-center gap-1 text-slate-300">
-            Sheet:
-            <select id="selectSheet" onchange="onSheetSelect()" class="bg-slate-900 border border-slate-600 text-white rounded-md px-2 py-1 text-xs min-w-[170px] focus:outline-none focus:ring-1 focus:ring-emerald-500"></select>
-          </label>
-        </div>
-
-        <!-- Admin Actions Bar -->
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button id="btnNewSheet" onclick="openNewSheetModal()" class="hidden px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow transition">
-            + New Daily Sheet
-          </button>
-          <button id="btnEditSheetMeta" onclick="openEditSheetMetaModal()" class="hidden px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500 transition">
-            Edit Date / Serial / Opening
-          </button>
-          <button id="btnDeleteSheet" onclick="deleteCurrentSheet()" class="hidden px-2.5 py-1 rounded-md bg-rose-700 hover:bg-rose-600 text-white transition">
-            Delete Sheet
-          </button>
-          <button id="btnCloseYear" onclick="toggleCloseCurrentYear()" class="hidden px-2.5 py-1 rounded-md bg-amber-700 hover:bg-amber-600 text-white transition">
-            Close Year
-          </button>
-        </div>
-      </div>
+    <div class="toolbar">
+      <button id="btnLoginToggle" class="btn ghost" onclick="openLoginModal()">Officer Login</button>
+      <button id="btnNewSheet" class="btn success" onclick="createNewSheet()">+ New Sheet</button>
+      <button class="btn" onclick="window.print()">Print A4</button>
+      <button class="btn ghost" onclick="openHeadsModal()">Heads</button>
+      <button class="btn ghost" onclick="openSettingsModal()">Backup / D1</button>
     </div>
   </header>
 
-  <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast" class="no-print fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-lg shadow-xl text-xs font-semibold text-white bg-slate-900 border border-slate-700"></div>
-
-  <!-- ==================== MAIN A4 SHEET PAPER CONTAINER ==================== -->
-  <main class="paper-scroll-wrapper">
-    <div id="sheetContainer" class="accounting-paper">
-      <!-- Rendered dynamically by JS (Daily Sheet or Monthly Summary Top Sheet) -->
+  <nav class="nav-strip">
+    <div class="filters">
+      <label>Year
+        <select id="filterYear" onchange="onFilterChange()"></select>
+      </label>
+      <label>Month
+        <select id="filterMonth" onchange="onFilterChange()"></select>
+      </label>
+      <label>Sheet
+        <select id="selectSheet" onchange="selectSheetById(this.value)"></select>
+      </label>
+      <button id="btnCloseYear" class="btn" onclick="closeCurrentYear()">Close Year</button>
     </div>
-  </main>
-
-  <!-- ==================== MODAL: LOGIN / LOGOUT ==================== -->
-  <div id="authModal" class="no-print fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-xl shadow-2xl max-w-sm w-full p-5 border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold">Accounts Officer Login</h2>
-        <button onclick="closeModal('authModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
-      </div>
-      <p class="text-xs text-slate-600 mb-3">
-        Sign in as Accounts Officer to create, edit, delete daily sheets, vouchers, payment heads, and close fiscal years.
-      </p>
-      <label class="block text-xs font-semibold text-slate-700 mb-1">Officer PIN</label>
-      <input id="loginPinInput" type="password" inputmode="numeric" placeholder="Enter PIN"
-             onkeydown="if(event.key==='Enter') submitLogin()"
-             class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-      <p class="text-[11px] text-slate-500 mb-4 bg-slate-50 p-2 rounded border border-slate-200">
-        Demo PIN: <strong>1234</strong> (changeable in Settings). When connected to Cloudflare Worker + D1, authentication upgrades to your server endpoint.
-      </p>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeModal('authModal')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium hover:bg-slate-100">Cancel</button>
-        <button onclick="submitLogin()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Login</button>
-      </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="daily" onclick="switchTab('daily')">Daily Sheet</button>
+      <button class="tab" data-tab="scroll" onclick="switchTab('scroll')">All Month Sheets (Scroll)</button>
+      <button class="tab" data-tab="summary" onclick="switchTab('summary')">Monthly Top Sheet</button>
     </div>
-  </div>
+  </nav>
 
-  <!-- ==================== MODAL: VOUCHER DRAWER FOR A PAYMENT HEAD ==================== -->
-  <div id="voucherModal" class="no-print fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-xl shadow-2xl max-w-2xl w-full p-5 border border-slate-200 max-h-[90vh] flex flex-col">
-      <div class="flex items-start justify-between border-b border-slate-200 pb-3 mb-3">
-        <div>
-          <h2 class="text-base font-bold" id="voucherModalTitle">Vouchers</h2>
-          <p class="text-xs text-slate-500" id="voucherModalSubtitle"></p>
-        </div>
-        <button onclick="closeModal('voucherModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+  <div id="sheetStrip" class="sheet-strip"></div>
+  <div id="statusBanner" class="status-banner"></div>
+
+  <main id="workspace" class="workspace"></main>
+
+  <!-- Voucher Modal -->
+  <div id="voucherModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="voucherModalTitle">Vouchers</span>
+        <button class="btn" onclick="closeModal('voucherModal')">✕</button>
       </div>
-
-      <!-- Existing Vouchers Table -->
-      <div class="overflow-y-auto flex-1 mb-4">
-        <table class="w-full text-xs border-collapse border border-slate-200">
-          <thead class="bg-slate-100 text-slate-700">
-            <tr>
-              <th class="border border-slate-200 p-2 text-left w-24">Vr. No.</th>
-              <th class="border border-slate-200 p-2 text-left">Description / Note</th>
-              <th class="border border-slate-200 p-2 text-left w-28">Qty / Unit</th>
-              <th class="border border-slate-200 p-2 text-right w-28">Amount (Tk)</th>
-              <th id="voucherActionColHead" class="border border-slate-200 p-2 text-center w-20">Action</th>
-            </tr>
-          </thead>
-          <tbody id="voucherListBody"></tbody>
-          <tfoot>
-            <tr class="bg-slate-50 font-bold">
-              <td colspan="3" class="border border-slate-200 p-2 text-right">Head Total:</td>
-              <td id="voucherHeadTotal" class="border border-slate-200 p-2 text-right tabular-nums">0.00</td>
-              <td id="voucherActionColFoot" class="border border-slate-200 p-2"></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <!-- Add / Edit Voucher Form (Admin Only) -->
-      <div id="voucherFormWrap" class="bg-slate-50 border border-slate-200 rounded-lg p-3 hidden">
-        <h3 class="text-xs font-bold text-slate-800 mb-2" id="voucherFormHeading">Add New Voucher</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2">
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Vr. No.</label>
-            <input id="vVrNo" type="text" placeholder="e.g. 101" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Description / Note</label>
-            <input id="vNote" type="text" placeholder="Details / Supplier" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Amount (Taka) *</label>
-            <input id="vAmount" type="number" step="0.01" min="0" placeholder="0.00" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs tabular-nums" />
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex-1 min-w-[160px]">
-            <input id="vQty" type="text" placeholder="Optional Qty/Unit (e.g. 2 Trucks / 50 Bags)" class="w-full border border-slate-300 rounded px-2 py-1.5 text-xs" />
-          </div>
-          <div class="flex gap-2">
-            <button id="vCancelEditBtn" onclick="resetVoucherForm()" class="hidden px-3 py-1.5 rounded bg-slate-200 hover:bg-slate-300 text-xs font-medium">Cancel Edit</button>
-            <button onclick="saveVoucher()" class="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Save Voucher</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex justify-end mt-3">
-        <button onclick="closeModal('voucherModal')" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">Done</button>
+      <div id="voucherModalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button id="btnAddVoucherRow" class="btn primary" onclick="addVoucherDraft()">+ Add Voucher</button>
+        <button id="btnSaveVouchers" class="btn success" onclick="saveVouchers()">Save Changes</button>
+        <button class="btn" onclick="closeModal('voucherModal')">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: RECEIPT EDIT (OPENING / H/O / OTHERS / CUSTOM) ==================== -->
-  <div id="receiptModal" class="no-print fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-xl shadow-2xl max-w-md w-full p-5 border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold" id="receiptModalTitle">Edit Receipt</h2>
-        <button onclick="closeModal('receiptModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+  <!-- Receipts Modal -->
+  <div id="receiptsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Opening Balance & Receipts</span>
+        <button class="btn" onclick="closeModal('receiptsModal')">✕</button>
       </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Amount (Taka)</label>
-          <input id="rAmountInput" type="number" step="0.01" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums" />
-        </div>
-        <div id="rNoteWrap">
-          <label class="block font-semibold text-slate-700 mb-1">Source / Note ("On ...")</label>
-          <input id="rNoteInput" type="text" placeholder="e.g. Cash / Bank Cheque / Ref" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 mt-4">
-        <button onclick="closeModal('receiptModal')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium">Cancel</button>
-        <button onclick="saveReceiptEdit()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Save</button>
+      <div id="receiptsModalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button class="btn success" onclick="saveReceipts()">Save Receipts</button>
+        <button class="btn" onclick="closeModal('receiptsModal')">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: NEW DAILY SHEET ==================== -->
-  <div id="newSheetModal" class="no-print fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-xl shadow-2xl max-w-md w-full p-5 border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold">Create New Daily Sheet</h2>
-        <button onclick="closeModal('newSheetModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+  <!-- Heads Modal -->
+  <div id="headsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Manage Payment Heads</span>
+        <button class="btn" onclick="closeModal('headsModal')">✕</button>
       </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Sheet Date</label>
-          <input id="nsDate" type="date" onchange="updateNewSheetSerialPreview()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Sheet No. (Auto-continuous, editable)</label>
-          <input id="nsSerial" type="number" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums" />
-          <p id="nsSerialWarn" class="hidden text-[11px] text-amber-700 mt-1 font-medium"></p>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Opening Balance (Carried forward from previous Cash in Hand)</label>
-          <input id="nsOpening" type="number" step="0.01" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 mt-4">
-        <button onclick="closeModal('newSheetModal')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium">Cancel</button>
-        <button onclick="createNewSheet()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Create Sheet</button>
+      <div id="headsModalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button class="btn primary" onclick="addHeadRow()">+ Add Head</button>
+        <button class="btn success" onclick="saveHeads()">Save Heads</button>
+        <button class="btn" onclick="closeModal('headsModal')">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: EDIT SHEET META ==================== -->
-  <div id="editMetaModal" class="no-print fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-xl shadow-2xl max-w-md w-full p-5 border border-slate-200">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold">Edit Sheet Date / Serial / Opening</h2>
-        <button onclick="closeModal('editMetaModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+  <!-- Login Modal -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <span>Accounts Officer Login</span>
+        <button class="btn" onclick="closeModal('loginModal')">✕</button>
       </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Sheet Date</label>
-          <input id="emDate" type="date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Sheet No.</label>
-          <input id="emSerial" type="number" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Opening Balance (Manual Override)</label>
-          <input id="emOpening" type="number" step="0.01" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm tabular-nums" />
+      <div class="modal-body">
+        <div class="field">
+          <label>Officer PIN (Default: 1234)</label>
+          <input id="loginPinInput" type="password" placeholder="Enter PIN" />
         </div>
       </div>
-      <div class="flex justify-end gap-2 mt-4">
-        <button onclick="closeModal('editMetaModal')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium">Cancel</button>
-        <button onclick="saveSheetMeta()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Update Sheet</button>
+      <div class="modal-foot">
+        <button class="btn primary" onclick="submitLogin()">Login</button>
+        <button class="btn" onclick="closeModal('loginModal')">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL: DYNAMIC HEAD MANAGEMENT ==================== -->
-  <div id="headsModal" class="no-print fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-xl shadow-2xl max-w-2xl w-full p-5 border border-slate-200 max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
-        <h2 class="text-base font-bold">Manage Payment Heads</h2>
-        <button onclick="closeModal('headsModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+  <!-- Settings / Backup / D1 Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Backup, PIN & Cloudflare D1 Sync</span>
+        <button class="btn" onclick="closeModal('settingsModal')">✕</button>
       </div>
-
-      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-3 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-        <div class="sm:col-span-2">
-          <input id="newHeadLabel" type="text" placeholder="New Head Name (e.g. Fuel Bills)" class="w-full border border-slate-300 rounded px-2.5 py-1.5" />
+      <div class="modal-body">
+        <div class="field">
+          <label>Company Name</label>
+          <input id="cfgCompany" type="text" />
         </div>
-        <div>
-          <select id="newHeadSection" class="w-full border border-slate-300 rounded px-2 py-1.5">
-            <option value="GENERAL">General</option>
-            <option value="MEPZ">MEPZ Costs:-</option>
-            <option value="CONSTRUCTIONS">CONSTRUCTIONS:-</option>
-            <option value="LABOUR">Labour / Site Work</option>
-            <option value="OTHERS">OTHERS:-</option>
-          </select>
+        <div class="field">
+          <label>Officer PIN</label>
+          <input id="cfgPin" type="text" />
         </div>
-        <button onclick="addNewHead()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded px-3 py-1.5">
-          + Add Head
-        </button>
-      </div>
-
-      <div class="overflow-y-auto flex-1">
-        <table class="w-full text-xs border-collapse border border-slate-200">
-          <thead class="bg-slate-100">
-            <tr>
-              <th class="border border-slate-200 p-2 text-left">Section</th>
-              <th class="border border-slate-200 p-2 text-left">Head Label</th>
-              <th class="border border-slate-200 p-2 text-center w-28">Order / Action</th>
-            </tr>
-          </thead>
-          <tbody id="headsManageBody"></tbody>
-        </table>
-      </div>
-
-      <div class="flex justify-end mt-3">
-        <button onclick="closeModal('headsModal')" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL: SETTINGS, BACKUP & CLOUDFLARE D1 SYNC ==================== -->
-  <div id="settingsModal" class="no-print fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-xl shadow-2xl max-w-lg w-full p-5 border border-slate-200 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
-        <h2 class="text-base font-bold">Settings, Backup & Cloudflare D1 Sync</h2>
-        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
-      </div>
-
-      <div class="space-y-4 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Company Title (Printed on Sheet)</label>
-          <input id="cfgCompany" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        <div class="field">
+          <label>Cloudflare Worker API Base URL (Optional)</label>
+          <input id="cfgApiUrl" type="url" placeholder="https://your-worker.workers.dev" />
         </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Report Subtitle</label>
-          <input id="cfgSubtitle" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Accounts Officer PIN (Local Mode)</label>
-          <input id="cfgPin" type="text" placeholder="1234" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
-        </div>
-
-        <hr class="border-slate-200" />
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Cloudflare Worker + D1 API Base URL</label>
-          <input id="cfgApiUrl" type="url" placeholder="https://your-worker.your-subdomain.workers.dev" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
-          <p class="text-[11px] text-slate-500 mt-1">
-            Leave blank for fast offline <code>localStorage</code> mode. When set, Push/Pull will sync with your Cloudflare D1 REST endpoints (<code>/api/sync</code>).
-          </p>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button onclick="exportJsonBackup()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium">
-            ⬇ Export JSON Backup
-          </button>
-          <label class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium cursor-pointer">
-            ⬆ Import JSON Backup
-            <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+          <button class="btn primary" onclick="exportBackupJson()">Export JSON Backup</button>
+          <label class="btn" style="cursor:pointer;">
+            Import JSON Backup
+            <input type="file" accept="application/json" style="display:none" onchange="importBackupJson(event)" />
           </label>
-          <button onclick="resetToSampleSeed()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium">
-            Reset Sample Data
-          </button>
+          <button class="btn" onclick="syncToCloudflare()">Sync to D1 API</button>
+          <button class="btn danger" onclick="resetDemoData()">Reset Demo Data</button>
         </div>
       </div>
-
-      <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-slate-200">
-        <button onclick="closeModal('settingsModal')" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium">Cancel</button>
-        <button onclick="saveSettings()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Save Settings</button>
+      <div class="modal-foot">
+        <button class="btn success" onclick="saveSettings()">Save Settings</button>
+        <button class="btn" onclick="closeModal('settingsModal')">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
+  <!-- Scan Lightbox -->
+  <div id="lightbox" class="lightbox">
+    <div class="lightbox-top">
+      <span id="lightboxTitle">Scanned Voucher</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="zoomLightbox(0.2)">+</button>
+        <button class="btn" onclick="zoomLightbox(-0.2)">-</button>
+        <a id="lightboxDownload" class="btn primary" download="voucher-scan">Download</a>
+        <button class="btn danger" onclick="closeLightbox()">Close</button>
+      </div>
+    </div>
+    <div id="lightboxStage" class="lightbox-stage"></div>
+  </div>
+
   <script>
-    const STORAGE_KEY = 'asm_packall_accounting_v1';
+    const STORAGE_KEY = "asm_receipt_payment_v2";
     const MONTHS = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      "January","February","March","April","May","June",
+      "July","August","September","October","November","December"
     ];
-    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-    const SECTION_LABELS = {
-      GENERAL: null,
-      MEPZ: 'MEPZ Costs:-',
-      CONSTRUCTIONS: 'CONSTRUCTIONS:-',
-      LABOUR: null,
-      OTHERS: 'OTHERS:-'
-    };
+    const DEFAULT_HEADS = [
+      { id: "h_util", section: "", label: "Utility Bills for the month of", active: true },
+      { id: "h_truck", section: "", label: "Truck fare", active: true },
+      { id: "h_exc", section: "", label: "Excavator Charges", active: true },
+      { id: "h_ped", section: "", label: "Peduler Charges", active: true },
+      { id: "h_trac", section: "", label: "Tractor Charges", active: true },
+      { id: "h_conv", section: "", label: "Conveyance Bills", active: true },
+      { id: "h_ent", section: "", label: "Entertainment", active: true },
+      { id: "h_print", section: "", label: "Printing & Stationery", active: true },
+      { id: "h_rep", section: "", label: "Repairs & Maintenances", active: true },
+      { id: "h_lic", section: "", label: "License Renewals (Bond / Fire / Trade / Others)", active: true },
+      { id: "h_water", section: "", label: "Water Bills", active: true },
+      { id: "h_elec", section: "", label: "Electricity Bills", active: true },
+      { id: "h_med", section: "", label: "Medical Expenses", active: true },
+      { id: "h_misc", section: "", label: "Miscellaneous", active: true },
+      { id: "h_mepz_gate", section: "MEPZ Costs:-", label: "At Gate for permission", active: true },
+      { id: "h_mepz_cust", section: "MEPZ Costs:-", label: "Customs", active: true },
+      { id: "h_mepz_oth", section: "MEPZ Costs:-", label: "Others", active: true },
+      { id: "h_con_brick", section: "CONSTRUCTIONS:-", label: "Bricks ( ) truck ( ) Pcs", active: true },
+      { id: "h_con_cem", section: "CONSTRUCTIONS:-", label: "Cement ( ) Bags", active: true },
+      { id: "h_con_sand", section: "CONSTRUCTIONS:-", label: "Sand ( ) trucks", active: true },
+      { id: "h_con_rod", section: "CONSTRUCTIONS:-", label: "Iron / Rod ( ) Kgs", active: true },
+      { id: "h_con_bam", section: "CONSTRUCTIONS:-", label: "Bamboo", active: true },
+      { id: "h_con_tin", section: "CONSTRUCTIONS:-", label: "Tins", active: true },
+      { id: "h_con_oth", section: "CONSTRUCTIONS:-", label: "Others", active: true },
+      { id: "h_lab", section: "", label: "Daily labour charges ( ) persons", active: true },
+      { id: "h_brk_cr", section: "", label: "Bricks crashed purpose", active: true },
+      { id: "h_dhalai", section: "", label: "Dhalai purpose", active: true },
+      { id: "h_abed", section: "", label: "Abed (Paint Purpose)", active: true },
+      { id: "h_loan", section: "OTHERS:-", label: "Given loan to", active: true },
+      { id: "h_adv", section: "OTHERS:-", label: "Given advance to", active: true }
+    ];
 
-    // Exact Default Payment Heads matching the uploaded sample sheet
-    function getDefaultHeads() {
-      return [
-        { id: 'h_utility', section: 'GENERAL', label: 'Utility Bills for the month of', archived: false },
-        { id: 'h_truck', section: 'GENERAL', label: 'Truck fare', archived: false },
-        { id: 'h_excavator', section: 'GENERAL', label: 'Excavator Charges', archived: false },
-        { id: 'h_peduler', section: 'GENERAL', label: 'Peduler Charges', archived: false },
-        { id: 'h_tractor', section: 'GENERAL', label: 'Tractor Charges', archived: false },
-        { id: 'h_conveyance', section: 'GENERAL', label: 'Conveyance Bills', archived: false },
-        { id: 'h_entertainment', section: 'GENERAL', label: 'Entertainment', archived: false },
-        { id: 'h_printing', section: 'GENERAL', label: 'Printing & Stationery', archived: false },
-        { id: 'h_repairs', section: 'GENERAL', label: 'Repairs & Maintenances', archived: false },
-        { id: 'h_license', section: 'GENERAL', label: 'License Renewals (Bond / Fire / Trade / Others)', archived: false },
-        { id: 'h_water', section: 'GENERAL', label: 'Water Bills', archived: false },
-        { id: 'h_electricity', section: 'GENERAL', label: 'Electricity Bills', archived: false },
-        { id: 'h_medical', section: 'GENERAL', label: 'Medical Expenses', archived: false },
-        { id: 'h_misc', section: 'GENERAL', label: 'Miscellaneous', archived: false },
-
-        { id: 'h_mepz_gate', section: 'MEPZ', label: 'At Gate for permission', archived: false },
-        { id: 'h_mepz_customs', section: 'MEPZ', label: 'Customs', archived: false },
-        { id: 'h_mepz_others', section: 'MEPZ', label: 'Others', archived: false },
-
-        { id: 'h_bricks', section: 'CONSTRUCTIONS', label: 'Bricks (     ) truck (         ) Pcs', archived: false },
-        { id: 'h_cement', section: 'CONSTRUCTIONS', label: 'Cement (     ) Bags', archived: false },
-        { id: 'h_sand', section: 'CONSTRUCTIONS', label: 'Sand (     ) trucks', archived: false },
-        { id: 'h_rod', section: 'CONSTRUCTIONS', label: 'Iron / Rod (         ) Kgs', archived: false },
-        { id: 'h_bamboo', section: 'CONSTRUCTIONS', label: 'Bamboo', archived: false },
-        { id: 'h_tins', section: 'CONSTRUCTIONS', label: 'Tins', archived: false },
-        { id: 'h_const_others', section: 'CONSTRUCTIONS', label: 'Others', archived: false },
-
-        { id: 'h_labour', section: 'LABOUR', label: 'Daily labour charges (         ) persons', archived: false },
-        { id: 'h_crashed', section: 'LABOUR', label: 'Bricks crashed purpose', archived: false },
-        { id: 'h_dhalai', section: 'LABOUR', label: 'Dhalai purpose', archived: false },
-        { id: 'h_abed', section: 'LABOUR', label: 'Abed (Paint Purpose)', archived: false },
-
-        { id: 'h_loan', section: 'OTHERS', label: 'Given loan to', archived: false },
-        { id: 'h_advance', section: 'OTHERS', label: 'Given advance to', archived: false }
-      ];
-    }
-
-    // Realistic seed matching the exact uploaded sample sheet (Sheet No. 10 on 29.01.2026)
-    function createSeedState() {
+    function buildSeedState() {
       return {
         config: {
-          companyName: 'ASM Packall Export Industry Ltd.',
-          subtitle: 'Daily sheet of Receipt & Payment during Construction as on',
-          adminPin: '1234',
-          apiBaseUrl: ''
+          company: "ASM Packall Export Industry Ltd.",
+          pin: "1234",
+          apiBaseUrl: ""
         },
         closedYears: [],
-        heads: getDefaultHeads(),
+        heads: structuredClone(DEFAULT_HEADS),
         sheets: [
           {
-            id: 'sh_2026_01_10',
-            date: '2026-01-29',
-            serial: 10,
+            id: "s_2026_9",
+            year: 2026,
+            month: 0,
+            date: "2026-01-28",
+            serial: 9,
+            manualSerial: false,
             openingBalance: 58990,
-            receipts: {
-              ho: { amount: 0, note: '' },
-              others: { amount: 0, note: '' },
-              custom: []
-            },
-            vouchers: [
-              {
-                id: 'v_seed_1',
-                headId: 'h_abed',
-                vrNo: '',
-                note: 'Abed (Paint Purpose)',
-                qty: '',
-                amount: 20000
-              }
-            ]
+            hoReceipt: 0,
+            hoNote: "",
+            otherReceipt: 0,
+            otherNote: "",
+            vouchers: {}
+          },
+          {
+            id: "s_2026_10",
+            year: 2026,
+            month: 0,
+            date: "2026-01-29",
+            serial: 10,
+            manualSerial: false,
+            openingBalance: 58990,
+            hoReceipt: 0,
+            hoNote: "",
+            otherReceipt: 0,
+            otherNote: "",
+            vouchers: {
+              h_abed: [{ id: "v_1", vrNo: "VR-10", note: "Paint work", amount: 20000, scan: null }]
+            }
+          },
+          {
+            id: "s_2026_11",
+            year: 2026,
+            month: 0,
+            date: "2026-01-30",
+            serial: 11,
+            manualSerial: false,
+            openingBalance: 38990,
+            hoReceipt: 0,
+            hoNote: "",
+            otherReceipt: 0,
+            otherNote: "",
+            vouchers: {}
           }
         ]
       };
     }
 
-    // Global State
     let state = loadState();
     let isOfficer = false;
-    let currentView = 'daily'; // 'daily' | 'monthly'
-    let selectedYear = 2026;
-    let selectedMonth = 0; // 0 = January
-    let currentSheetId = null;
-
-    // Modal Temp State
-    let activeVoucherHeadId = null;
-    let editingVoucherId = null;
-    let activeReceiptType = null;
+    let activeTab = "daily";
+    let activeSheetId = state.sheets[1]?.id || state.sheets[0]?.id || null;
+    let modalHeadId = null;
+    let draftVouchers = [];
+    let lightboxZoom = 1;
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.sheets) && Array.isArray(parsed.heads)) {
-            return parsed;
-          }
+        if (!raw) return buildSeedState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.sheets) || !Array.isArray(parsed.heads)) {
+          return buildSeedState();
         }
+        return parsed;
       } catch (e) {
-        console.warn('Failed to load saved state:', e);
+        return buildSeedState();
       }
-      const seed = createSeedState();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-      return seed;
     }
 
-    function saveState() {
+    function persistState(msg = "") {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Storage error: ' + e.message, true);
+        if (msg) showBanner(msg, "ok");
+      } catch (err) {
+        showBanner("Storage limit reached (likely large scanned files). Remove/compress a scan or export JSON backup.", "err");
       }
     }
 
-    function fmtMoney(num) {
-      const n = Number(num) || 0;
-      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function showBanner(text, type = "warn") {
+      const el = document.getElementById("statusBanner");
+      el.textContent = text;
+      el.className = `status-banner show ${type}`;
     }
 
-    function fmtMoneyBlank(num) {
-      const n = Number(num) || 0;
-      return n === 0 ? '' : fmtMoney(n);
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function formatDisplayDate(isoDate) {
-      if (!isoDate) return '';
-      const [y, m, d] = isoDate.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const dd = String(d).padStart(2, '0');
-      const mm = String(m).padStart(2, '0');
-      return `${dd}.${mm}.${y} (${DAYS[dt.getDay()]})`;
+    function fmtMoney(n) {
+      const val = Number(n) || 0;
+      return val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function showToast(msg, isError = false) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.className = `no-print fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg shadow-xl text-xs font-semibold text-white border ${
-        isError ? 'bg-rose-700 border-rose-500' : 'bg-slate-900 border-slate-700'
-      }`;
-      t.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    function fmtDateDisplay(iso) {
+      const d = new Date(iso + "T00:00:00");
+      if (Number.isNaN(d.getTime())) return iso;
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+      return `${dd}.${mm}.${yyyy} (${dayName})`;
     }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-    }
+    function getSheetTotals(sheet) {
+      const opening = Number(sheet.openingBalance) || 0;
+      const ho = Number(sheet.hoReceipt) || 0;
+      const other = Number(sheet.otherReceipt) || 0;
+      const totalReceived = opening + ho + other;
 
-    function toggleChromeTheme() {
-      const body = document.body;
-      if (body.classList.contains('light-chrome')) {
-        body.classList.remove('light-chrome');
-        body.classList.add('dark-chrome');
-      } else {
-        body.classList.remove('dark-chrome');
-        body.classList.add('light-chrome');
+      let totalCosts = 0;
+      const headTotals = {};
+      const vrList = {};
+
+      for (const h of state.heads) {
+        const list = Array.isArray(sheet.vouchers?.[h.id]) ? sheet.vouchers[h.id] : [];
+        const sum = list.reduce((acc, v) => acc + (Number(v.amount) || 0), 0);
+        headTotals[h.id] = sum;
+        totalCosts += sum;
+        vrList[h.id] = list.map(v => v.vrNo).filter(Boolean).join(", ");
       }
+
+      const cashInHand = totalReceived - totalCosts;
+      return { opening, ho, other, totalReceived, totalCosts, cashInHand, headTotals, vrList };
     }
 
-    // ==================== AUTH ====================
-    function openAuthModal() {
+    function recomputeYearChain(year) {
+      const yearSheets = state.sheets
+        .filter(s => s.year === year)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.serial - b.serial);
+
+      let nextSerial = 1;
+      let prevCash = null;
+
+      yearSheets.forEach((s, idx) => {
+        if (idx === 0) {
+          if (!s.manualSerial) s.serial = s.serial || 1;
+          nextSerial = (Number(s.serial) || 1) + 1;
+        } else {
+          if (!s.manualSerial) {
+            s.serial = nextSerial;
+          }
+          nextSerial = Math.max(nextSerial, (Number(s.serial) || 0)) + 1;
+          if (prevCash !== null) {
+            s.openingBalance = prevCash;
+          }
+        }
+        prevCash = getSheetTotals(s).cashInHand;
+      });
+    }
+
+    function syncRoleUI() {
+      const pill = document.getElementById("rolePill");
+      const btn = document.getElementById("btnLoginToggle");
+      pill.textContent = isOfficer ? "Accounts Officer" : "Viewer (Read-Only)";
+      pill.className = isOfficer ? "role-pill officer" : "role-pill";
+      btn.textContent = isOfficer ? "Logout" : "Officer Login";
+      document.getElementById("btnNewSheet").disabled = !isOfficer;
+      document.getElementById("btnCloseYear").disabled = !isOfficer;
+    }
+
+    function requireOfficer() {
+      if (!isOfficer) {
+        openLoginModal();
+        return false;
+      }
+      return true;
+    }
+
+    function openLoginModal() {
       if (isOfficer) {
         isOfficer = false;
-        updateAuthUI();
-        renderCurrentView();
-        showToast('Logged out (Viewer Read-Only mode)');
+        syncRoleUI();
+        renderAll();
+        showBanner("Logged out to Viewer mode.", "ok");
         return;
       }
-      document.getElementById('loginPinInput').value = '';
-      document.getElementById('authModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('loginPinInput').focus(), 50);
+      document.getElementById("loginPinInput").value = "";
+      document.getElementById("loginModal").classList.add("open");
     }
 
     function submitLogin() {
-      const pin = document.getElementById('loginPinInput').value.trim();
-      const expected = String(state.config.adminPin || '1234');
-      if (pin === expected) {
+      const pin = document.getElementById("loginPinInput").value.trim();
+      if (pin === state.config.pin) {
         isOfficer = true;
-        closeModal('authModal');
-        updateAuthUI();
-        renderCurrentView();
-        showToast('Logged in as Accounts Officer');
+        closeModal("loginModal");
+        syncRoleUI();
+        renderAll();
+        showBanner("Logged in as Accounts Officer.", "ok");
       } else {
-        showToast('Invalid PIN! Default demo PIN is 1234.', true);
+        showBanner("Invalid PIN.", "err");
       }
     }
 
-    function updateAuthUI() {
-      const btnAuth = document.getElementById('btnAuth');
-      const roleBadge = document.getElementById('roleBadge');
-      const adminBtns = ['btnManageHeads', 'btnNewSheet', 'btnEditSheetMeta', 'btnDeleteSheet', 'btnCloseYear'];
-
-      if (isOfficer) {
-        btnAuth.textContent = 'Logout';
-        btnAuth.className = 'px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold shadow transition';
-        roleBadge.textContent = 'Accounts Officer (Edit Mode)';
-        roleBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium';
-        adminBtns.forEach(id => document.getElementById(id).classList.remove('hidden'));
-      } else {
-        btnAuth.textContent = 'Login';
-        btnAuth.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition';
-        roleBadge.textContent = 'Viewer (Read-Only)';
-        roleBadge.className = 'px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-medium';
-        adminBtns.forEach(id => document.getElementById(id).classList.add('hidden'));
-      }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
     }
 
-    // ==================== SELECTORS & NAVIGATION ====================
-    function getAvailableYears() {
-      const set = new Set([2026]);
-      state.sheets.forEach(s => {
-        if (s.date) set.add(Number(s.date.slice(0, 4)));
-      });
-      return Array.from(set).sort((a, b) => b - a);
+    function populateFilters() {
+      const years = [...new Set([2026, ...state.sheets.map(s => s.year)])].sort((a, b) => b - a);
+      const yearSel = document.getElementById("filterYear");
+      const currentYear = Number(yearSel.value) || (state.sheets.find(s => s.id === activeSheetId)?.year) || years[0];
+      yearSel.innerHTML = years.map(y => `<option value="${y}" ${y === currentYear ? "selected" : ""}>${y}</option>`).join("");
+
+      const monthSel = document.getElementById("filterMonth");
+      const currentMonth = monthSel.value === "" ? (state.sheets.find(s => s.id === activeSheetId)?.month ?? 0) : Number(monthSel.value);
+      monthSel.innerHTML = MONTHS.map((m, i) => `<option value="${i}" ${i === currentMonth ? "selected" : ""}>${m}</option>`).join("");
     }
 
-    function getSheetsForMonth(year, monthIdx) {
-      const mm = String(monthIdx + 1).padStart(2, '0');
-      const prefix = `${year}-${mm}-`;
+    function getFilteredSheets() {
+      const y = Number(document.getElementById("filterYear").value);
+      const m = Number(document.getElementById("filterMonth").value);
       return state.sheets
-        .filter(s => s.date && s.date.startsWith(prefix))
-        .sort((a, b) => a.date.localeCompare(b.date) || a.serial - b.serial);
+        .filter(s => s.year === y && s.month === m)
+        .sort((a, b) => a.serial - b.serial || a.date.localeCompare(b.date));
     }
 
-    function getSheetsForYear(year) {
-      return state.sheets
-        .filter(s => s.date && s.date.startsWith(`${year}-`))
-        .sort((a, b) => a.date.localeCompare(b.date) || a.serial - b.serial);
-    }
-
-    function populateSelectors() {
-      document.getElementById('toolbarCompanyName').textContent = state.config.companyName;
-
-      const ySel = document.getElementById('selectYear');
-      const years = getAvailableYears();
-      if (!years.includes(selectedYear)) selectedYear = years[0];
-      ySel.innerHTML = years.map(y => `<option value="${y}" ${y === selectedYear ? 'selected' : ''}>${y}</option>`).join('');
-
-      const closed = state.closedYears.includes(selectedYear);
-      document.getElementById('yearClosedTag').classList.toggle('hidden', !closed);
-      document.getElementById('btnCloseYear').textContent = closed ? 'Re-open Year' : 'Close Year';
-
-      const mSel = document.getElementById('selectMonth');
-      mSel.innerHTML = MONTHS.map((m, i) => `<option value="${i}" ${i === selectedMonth ? 'selected' : ''}>${m}</option>`).join('');
-
-      const sSel = document.getElementById('selectSheet');
-      const monthSheets = getSheetsForMonth(selectedYear, selectedMonth);
-      if (monthSheets.length === 0) {
-        currentSheetId = null;
-        sSel.innerHTML = `<option value="">No sheets this month</option>`;
-      } else {
-        if (!monthSheets.some(s => s.id === currentSheetId)) {
-          currentSheetId = monthSheets[monthSheets.length - 1].id;
-        }
-        sSel.innerHTML = monthSheets
-          .map(s => `<option value="${s.id}" ${s.id === currentSheetId ? 'selected' : ''}>Sheet No. ${s.serial} — ${s.date.slice(8, 10)}/${s.date.slice(5, 7)}</option>`)
-          .join('');
+    function onFilterChange() {
+      const list = getFilteredSheets();
+      if (list.length && !list.some(s => s.id === activeSheetId)) {
+        activeSheetId = list[0].id;
       }
+      renderAll();
     }
 
-    function onYearChange() {
-      selectedYear = Number(document.getElementById('selectYear').value);
-      populateSelectors();
-      renderCurrentView();
-    }
-
-    function onMonthChange() {
-      selectedMonth = Number(document.getElementById('selectMonth').value);
-      populateSelectors();
-      renderCurrentView();
-    }
-
-    function onSheetSelect() {
-      currentSheetId = document.getElementById('selectSheet').value || null;
-      renderCurrentView();
-    }
-
-    function switchView(view) {
-      currentView = view;
-      const dBtn = document.getElementById('tabDailyBtn');
-      const mBtn = document.getElementById('tabMonthlyBtn');
-      const spWrap = document.getElementById('sheetPickerWrap');
-
-      if (view === 'daily') {
-        dBtn.className = 'px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition';
-        mBtn.className = 'px-3 py-1.5 rounded-md text-slate-300 hover:text-white transition';
-        spWrap.classList.remove('hidden');
-      } else {
-        mBtn.className = 'px-3 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition';
-        dBtn.className = 'px-3 py-1.5 rounded-md text-slate-300 hover:text-white transition';
-        spWrap.classList.add('hidden');
+    function selectSheetById(id) {
+      activeSheetId = id;
+      const s = state.sheets.find(x => x.id === id);
+      if (s) {
+        document.getElementById("filterYear").value = s.year;
+        document.getElementById("filterMonth").value = s.month;
       }
-      renderCurrentView();
+      renderAll();
     }
 
-    function getCurrentSheet() {
-      return state.sheets.find(s => s.id === currentSheetId) || null;
-    }
-
-    // ==================== RENDER ENGINE ====================
-    function renderCurrentView() {
-      if (currentView === 'daily') {
-        renderDailySheet();
-      } else {
-        renderMonthlySummary();
-      }
-    }
-
-    function computeSheetTotals(sheet) {
-      const opening = Number(sheet.openingBalance) || 0;
-      const ho = Number(sheet.receipts?.ho?.amount) || 0;
-      const others = Number(sheet.receipts?.others?.amount) || 0;
-      const customSum = (sheet.receipts?.custom || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
-      const totalReceipts = opening + ho + others + customSum;
-
-      const totalCosts = (sheet.vouchers || []).reduce((acc, v) => acc + (Number(v.amount) || 0), 0);
-      const cashInHand = totalReceipts - totalCosts;
-
-      const headMap = {};
-      (sheet.vouchers || []).forEach(v => {
-        if (!headMap[v.headId]) headMap[v.headId] = { sum: 0, vrNos: [], count: 0 };
-        headMap[v.headId].sum += Number(v.amount) || 0;
-        if (v.vrNo) headMap[v.headId].vrNos.push(v.vrNo);
-        headMap[v.headId].count += 1;
-      });
-
-      return { opening, ho, others, customSum, totalReceipts, totalCosts, cashInHand, headMap };
-    }
-
-    function renderDailySheet() {
-      const container = document.getElementById('sheetContainer');
-      const sheet = getCurrentSheet();
-
-      if (!sheet) {
-        container.innerHTML = `
-          <div class="text-center py-20 px-4">
-            <h2 class="text-lg font-bold text-slate-800 mb-2">No Daily Sheet for ${MONTHS[selectedMonth]} ${selectedYear}</h2>
-            <p class="text-sm text-slate-600 mb-4">Login as Accounts Officer and click <strong>+ New Daily Sheet</strong> to create one.</p>
-          </div>`;
-        return;
-      }
-
-      const totals = computeSheetTotals(sheet);
-      const activeHeads = state.heads.filter(h => !h.archived);
-
-      // Build ordered right-side payment rows with section headers
-      const rightRows = [];
-      let lastSection = null;
-      activeHeads.forEach(h => {
-        if (h.section !== lastSection && SECTION_LABELS[h.section]) {
-          rightRows.push({ type: 'section', label: SECTION_LABELS[h.section] });
-        }
-        lastSection = h.section;
-        rightRows.push({ type: 'head', head: h });
-      });
-
-      // Ensure at least 2 extra rows for footer symmetry like the sample
-      const minRows = Math.max(rightRows.length, 28);
-
-      // Left-side receipt row definitions matching the sample layout
-      const leftMap = {
-        0: { label: 'Opening Balance', amount: totals.opening, click: "openReceiptModal('opening')", bold: false },
-        2: { label: 'Recvd from H/O', amount: totals.ho, click: "openReceiptModal('ho')", bold: false },
-        3: { label: `On ${sheet.receipts?.ho?.note || '....................'}`, amount: null, click: "openReceiptModal('ho')", muted: true },
-        6: { label: 'Recvd from Others', amount: totals.others, click: "openReceiptModal('others')", bold: false },
-        7: { label: `On ${sheet.receipts?.others?.note || '....................'}`, amount: null, click: "openReceiptModal('others')", muted: true }
-      };
-
-      let rowsHtml = '';
-      for (let i = 0; i < minRows; i++) {
-        const l = leftMap[i];
-        const leftLabelCell = l
-          ? `<td class="row-clickable ${l.muted ? 'italic text-slate-700' : ''}" onclick="${l.click}">${l.label}</td>`
-          : `<td>&nbsp;</td>`;
-        const leftAmtCell = l && l.amount !== null
-          ? `<td class="num-right row-clickable" onclick="${l.click}">${fmtMoneyBlank(l.amount)}</td>`
-          : `<td>&nbsp;</td>`;
-
-        const r = rightRows[i];
-        let rightCells = '';
-        if (!r) {
-          rightCells = `<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>`;
-        } else if (r.type === 'section') {
-          rightCells = `<td class="section-header-cell">${r.label}</td><td class="section-header-cell"></td><td class="section-header-cell"></td>`;
-        } else {
-          const info = totals.headMap[r.head.id] || { sum: 0, vrNos: [], count: 0 };
-          const vrDisplay = info.vrNos.length ? info.vrNos.join(', ') : '';
-          const badge = info.count > 1 ? `<span class="voucher-badge ml-1 px-1 py-0.5 text-[9px] rounded bg-sky-100 text-sky-800 font-semibold">${info.count} vr</span>` : '';
-          rightCells = `
-            <td class="row-clickable" onclick="openVoucherModal('${r.head.id}')">${r.head.label}${badge}</td>
-            <td class="text-center row-clickable tabular-nums" onclick="openVoucherModal('${r.head.id}')">${vrDisplay}</td>
-            <td class="num-right row-clickable" onclick="openVoucherModal('${r.head.id}')">${fmtMoneyBlank(info.sum)}</td>
-          `;
-        }
-
-        rowsHtml += `<tr>${leftLabelCell}${leftAmtCell}${rightCells}</tr>`;
-      }
-
-      const [yr, mo] = sheet.date.split('-').map(Number);
-      const monthLabel = `${MONTHS[mo - 1]} ${yr}`;
-
-      container.innerHTML = `
-        <!-- Header Block -->
-        <div class="text-center mb-1.5">
-          <div class="font-bold text-[15px] leading-tight sheet-title-underline">${state.config.companyName}</div>
-          <div class="font-semibold text-[12.5px] leading-tight sheet-title-underline mt-0.5">
-            ${state.config.subtitle} ${formatDisplayDate(sheet.date)}
-          </div>
-        </div>
-        <div class="flex items-center justify-between text-[12px] font-semibold mb-1.5 px-0.5">
-          <div><span class="mr-2">Month:</span> <span class="underline underline-offset-2">${monthLabel}</span></div>
-          <div>Sheet No. ${sheet.serial}</div>
-        </div>
-
-        <!-- Main Two-Column Accounting Grid -->
-        <table class="sheet-grid">
-          <colgroup>
-            <col style="width: 19%;" />
-            <col style="width: 12.5%;" />
-            <col style="width: 44.5%;" />
-            <col style="width: 10%;" />
-            <col style="width: 14%;" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Received</th>
-              <th>Amount (Taka)</th>
-              <th>Payment</th>
-              <th>Vr. No.</th>
-              <th>Amount (Taka)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-            <!-- Footer Totals matching Sample -->
-            <tr class="font-bold">
-              <td>&nbsp;</td>
-              <td>&nbsp;</td>
-              <td>TOTAL COSTS</td>
-              <td></td>
-              <td class="num-right">${fmtMoney(totals.totalCosts)}</td>
-            </tr>
-            <tr class="font-bold">
-              <td>&nbsp;</td>
-              <td>&nbsp;</td>
-              <td>CASH IN HAND</td>
-              <td></td>
-              <td class="num-right ${totals.cashInHand < 0 ? 'text-rose-700' : ''}">${fmtMoney(totals.cashInHand)}</td>
-            </tr>
-            <tr class="font-bold">
-              <td>&nbsp;</td>
-              <td class="num-right double-bottom">${fmtMoney(totals.totalReceipts)}</td>
-              <td>&nbsp;</td>
-              <td></td>
-              <td class="num-right double-bottom">${fmtMoney(totals.totalCosts + totals.cashInHand)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <!-- Signature Footer -->
-        <div class="sig-block grid grid-cols-3 gap-8 mt-10 px-2">
-          <div class="sig-line">Manager</div>
-          <div class="sig-line">Managing Director</div>
-          <div class="sig-line">Chairman</div>
-        </div>
-      `;
-    }
-
-    function renderMonthlySummary() {
-      const container = document.getElementById('sheetContainer');
-      const sheets = getSheetsForMonth(selectedYear, selectedMonth);
-
-      if (sheets.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-20 px-4">
-            <h2 class="text-lg font-bold text-slate-800 mb-2">No Sheets Found for ${MONTHS[selectedMonth]} ${selectedYear}</h2>
-            <p class="text-sm text-slate-600">Create daily sheets to automatically generate the Monthly Top Sheet.</p>
-          </div>`;
-        return;
-      }
-
-      const firstSerial = sheets[0].serial;
-      const lastSerial = sheets[sheets.length - 1].serial;
-      const openingBalance = Number(sheets[0].openingBalance) || 0;
-
-      let totalHo = 0;
-      let totalOthers = 0;
-      const headTotals = {};
-
-      sheets.forEach(s => {
-        totalHo += Number(s.receipts?.ho?.amount) || 0;
-        totalOthers += Number(s.receipts?.others?.amount) || 0;
-        (s.vouchers || []).forEach(v => {
-          headTotals[v.headId] = (headTotals[v.headId] || 0) + (Number(v.amount) || 0);
-        });
-      });
-
-      const totalReceipts = openingBalance + totalHo + totalOthers;
-      const totalCosts = Object.values(headTotals).reduce((a, b) => a + b, 0);
-      const closingCash = totalReceipts - totalCosts;
-
-      const activeHeads = state.heads.filter(h => !h.archived);
-      const rightRows = [];
-      let lastSection = null;
-      activeHeads.forEach(h => {
-        if (h.section !== lastSection && SECTION_LABELS[h.section]) {
-          rightRows.push({ type: 'section', label: SECTION_LABELS[h.section] });
-        }
-        lastSection = h.section;
-        rightRows.push({ type: 'head', head: h });
-      });
-
-      const leftMap = {
-        0: { label: 'Opening Balance (1st Sheet)', amount: openingBalance },
-        2: { label: 'Total Recvd from H/O', amount: totalHo },
-        4: { label: 'Total Recvd from Others', amount: totalOthers }
-      };
-
-      let rowsHtml = '';
-      for (let i = 0; i < rightRows.length; i++) {
-        const l = leftMap[i];
-        const lLabel = l ? `<td>${l.label}</td>` : `<td>&nbsp;</td>`;
-        const lAmt = l ? `<td class="num-right">${fmtMoneyBlank(l.amount)}</td>` : `<td>&nbsp;</td>`;
-
-        const r = rightRows[i];
-        if (r.type === 'section') {
-          rowsHtml += `<tr>${lLabel}${lAmt}<td class="section-header-cell">${r.label}</td><td class="section-header-cell"></td><td class="section-header-cell"></td></tr>`;
-        } else {
-          const sum = headTotals[r.head.id] || 0;
-          rowsHtml += `<tr>${lLabel}${lAmt}<td>${r.head.label}</td><td class="text-center">—</td><td class="num-right">${fmtMoneyBlank(sum)}</td></tr>`;
-        }
-      }
-
-      container.innerHTML = `
-        <div class="text-center mb-1.5">
-          <div class="font-bold text-[15px] leading-tight sheet-title-underline">${state.config.companyName}</div>
-          <div class="font-semibold text-[12.5px] leading-tight sheet-title-underline mt-0.5">
-            Monthly Top Sheet (Summary of Receipt & Payment) — ${MONTHS[selectedMonth]} ${selectedYear}
-          </div>
-        </div>
-        <div class="flex items-center justify-between text-[12px] font-semibold mb-1.5 px-0.5">
-          <div>Total Sheets: ${sheets.length}</div>
-          <div>Sheet No. ${firstSerial} to ${lastSerial}</div>
-        </div>
-
-        <table class="sheet-grid">
-          <colgroup>
-            <col style="width: 21%;" />
-            <col style="width: 12.5%;" />
-            <col style="width: 44.5%;" />
-            <col style="width: 8%;" />
-            <col style="width: 14%;" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Received</th>
-              <th>Amount (Taka)</th>
-              <th>Payment Head</th>
-              <th>Ref</th>
-              <th>Amount (Taka)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-            <tr class="font-bold">
-              <td>&nbsp;</td><td>&nbsp;</td>
-              <td>TOTAL MONTHLY COSTS</td><td></td>
-              <td class="num-right">${fmtMoney(totalCosts)}</td>
-            </tr>
-            <tr class="font-bold">
-              <td>&nbsp;</td><td>&nbsp;</td>
-              <td>CLOSING CASH IN HAND</td><td></td>
-              <td class="num-right">${fmtMoney(closingCash)}</td>
-            </tr>
-            <tr class="font-bold">
-              <td>&nbsp;</td>
-              <td class="num-right double-bottom">${fmtMoney(totalReceipts)}</td>
-              <td>&nbsp;</td><td></td>
-              <td class="num-right double-bottom">${fmtMoney(totalCosts + closingCash)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="sig-block grid grid-cols-3 gap-8 mt-10 px-2">
-          <div class="sig-line">Manager</div>
-          <div class="sig-line">Managing Director</div>
-          <div class="sig-line">Chairman</div>
-        </div>
-      `;
-    }
-
-    // ==================== VOUCHER CRUD ====================
-    function openVoucherModal(headId) {
-      const sheet = getCurrentSheet();
-      if (!sheet) return;
-      activeVoucherHeadId = headId;
-      editingVoucherId = null;
-      const head = state.heads.find(h => h.id === headId);
-
-      document.getElementById('voucherModalTitle').textContent = head ? head.label : 'Vouchers';
-      document.getElementById('voucherModalSubtitle').textContent = `Sheet No. ${sheet.serial} — ${formatDisplayDate(sheet.date)}`;
-
-      document.getElementById('voucherFormWrap').classList.toggle('hidden', !isOfficer);
-      document.getElementById('voucherActionColHead').classList.toggle('hidden', !isOfficer);
-      document.getElementById('voucherActionColFoot').classList.toggle('hidden', !isOfficer);
-
-      resetVoucherForm();
-      renderVoucherList();
-      document.getElementById('voucherModal').classList.remove('hidden');
-    }
-
-    function renderVoucherList() {
-      const sheet = getCurrentSheet();
-      const body = document.getElementById('voucherListBody');
-      const list = (sheet.vouchers || []).filter(v => v.headId === activeVoucherHeadId);
-
-      if (list.length === 0) {
-        body.innerHTML = `<tr><td colspan="${isOfficer ? 5 : 4}" class="p-4 text-center text-slate-500">No vouchers recorded for this head yet.</td></tr>`;
-        document.getElementById('voucherHeadTotal').textContent = '0.00';
-        return;
-      }
-
-      let total = 0;
-      body.innerHTML = list.map(v => {
-        total += Number(v.amount) || 0;
-        const actionCell = isOfficer
-          ? `<td class="border border-slate-200 p-1.5 text-center whitespace-nowrap">
-               <button onclick="editVoucher('${v.id}')" class="text-sky-600 hover:underline mr-1.5 font-medium">Edit</button>
-               <button onclick="deleteVoucher('${v.id}')" class="text-rose-600 hover:underline font-medium">Del</button>
-             </td>`
-          : '';
-        return `
-          <tr>
-            <td class="border border-slate-200 p-2 tabular-nums">${v.vrNo || '—'}</td>
-            <td class="border border-slate-200 p-2">${v.note || '—'}</td>
-            <td class="border border-slate-200 p-2">${v.qty || '—'}</td>
-            <td class="border border-slate-200 p-2 text-right tabular-nums font-medium">${fmtMoney(v.amount)}</td>
-            ${actionCell}
-          </tr>`;
-      }).join('');
-
-      document.getElementById('voucherHeadTotal').textContent = fmtMoney(total);
-    }
-
-    function resetVoucherForm() {
-      editingVoucherId = null;
-      document.getElementById('vVrNo').value = '';
-      document.getElementById('vNote').value = '';
-      document.getElementById('vQty').value = '';
-      document.getElementById('vAmount').value = '';
-      document.getElementById('voucherFormHeading').textContent = 'Add New Voucher';
-      document.getElementById('vCancelEditBtn').classList.add('hidden');
-    }
-
-    function editVoucher(id) {
-      const sheet = getCurrentSheet();
-      const v = sheet.vouchers.find(x => x.id === id);
-      if (!v) return;
-      editingVoucherId = id;
-      document.getElementById('vVrNo').value = v.vrNo || '';
-      document.getElementById('vNote').value = v.note || '';
-      document.getElementById('vQty').value = v.qty || '';
-      document.getElementById('vAmount').value = v.amount;
-      document.getElementById('voucherFormHeading').textContent = 'Edit Voucher';
-      document.getElementById('vCancelEditBtn').classList.remove('hidden');
-    }
-
-    function saveVoucher() {
-      if (!isOfficer) return;
-      const sheet = getCurrentSheet();
-      if (state.closedYears.includes(Number(sheet.date.slice(0, 4)))) {
-        showToast('This fiscal year is closed. Re-open to edit.', true);
-        return;
-      }
-      const amount = parseFloat(document.getElementById('vAmount').value);
-      if (isNaN(amount) || amount < 0) {
-        showToast('Enter a valid amount.', true);
-        return;
-      }
-
-      const payload = {
-        vrNo: document.getElementById('vVrNo').value.trim(),
-        note: document.getElementById('vNote').value.trim(),
-        qty: document.getElementById('vQty').value.trim(),
-        amount
-      };
-
-      if (editingVoucherId) {
-        const idx = sheet.vouchers.findIndex(v => v.id === editingVoucherId);
-        if (idx > -1) sheet.vouchers[idx] = { ...sheet.vouchers[idx], ...payload };
-        showToast('Voucher updated');
-      } else {
-        sheet.vouchers.push({ id: 'v_' + Date.now(), headId: activeVoucherHeadId, ...payload });
-        showToast('Voucher added');
-      }
-
-      saveState();
-      resetVoucherForm();
-      renderVoucherList();
-      renderCurrentView();
-    }
-
-    function deleteVoucher(id) {
-      if (!isOfficer) return;
-      const sheet = getCurrentSheet();
-      sheet.vouchers = sheet.vouchers.filter(v => v.id !== id);
-      saveState();
-      renderVoucherList();
-      renderCurrentView();
-      showToast('Voucher deleted');
-    }
-
-    // ==================== RECEIPT EDIT ====================
-    function openReceiptModal(type) {
-      if (!isOfficer) {
-        showToast('Login as Accounts Officer to edit receipts.');
-        return;
-      }
-      const sheet = getCurrentSheet();
-      if (!sheet) return;
-      activeReceiptType = type;
-
-      const noteWrap = document.getElementById('rNoteWrap');
-      if (type === 'opening') {
-        document.getElementById('receiptModalTitle').textContent = 'Edit Opening Balance';
-        document.getElementById('rAmountInput').value = sheet.openingBalance || 0;
-        noteWrap.classList.add('hidden');
-      } else if (type === 'ho') {
-        document.getElementById('receiptModalTitle').textContent = 'Recvd from H/O';
-        document.getElementById('rAmountInput').value = sheet.receipts?.ho?.amount || 0;
-        document.getElementById('rNoteInput').value = sheet.receipts?.ho?.note || '';
-        noteWrap.classList.remove('hidden');
-      } else {
-        document.getElementById('receiptModalTitle').textContent = 'Recvd from Others';
-        document.getElementById('rAmountInput').value = sheet.receipts?.others?.amount || 0;
-        document.getElementById('rNoteInput').value = sheet.receipts?.others?.note || '';
-        noteWrap.classList.remove('hidden');
-      }
-      document.getElementById('receiptModal').classList.remove('hidden');
-    }
-
-    function saveReceiptEdit() {
-      if (!isOfficer) return;
-      const sheet = getCurrentSheet();
-      const amount = parseFloat(document.getElementById('rAmountInput').value) || 0;
-      const note = document.getElementById('rNoteInput').value.trim();
-
-      if (activeReceiptType === 'opening') {
-        sheet.openingBalance = amount;
-      } else if (activeReceiptType === 'ho') {
-        sheet.receipts.ho = { amount, note };
-      } else {
-        sheet.receipts.others = { amount, note };
-      }
-
-      saveState();
-      closeModal('receiptModal');
-      renderCurrentView();
-      showToast('Receipt updated');
-    }
-
-    // ==================== NEW SHEET / META / YEAR CLOSE ====================
-    function openNewSheetModal() {
-      const today = new Date();
-      const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-      document.getElementById('nsDate').value = iso;
-      updateNewSheetSerialPreview();
-      document.getElementById('newSheetModal').classList.remove('hidden');
-    }
-
-    function updateNewSheetSerialPreview() {
-      const dateStr = document.getElementById('nsDate').value;
-      const year = Number((dateStr || `${selectedYear}`).slice(0, 4));
-      const yearSheets = getSheetsForYear(year);
-
-      let nextSerial = 1;
-      let carryOpening = 0;
-
-      if (yearSheets.length > 0) {
-        const last = yearSheets[yearSheets.length - 1];
-        nextSerial = Math.max(...yearSheets.map(s => s.serial)) + 1;
-        carryOpening = computeSheetTotals(last).cashInHand;
-      }
-
-      document.getElementById('nsSerial').value = nextSerial;
-      document.getElementById('nsOpening').value = carryOpening.toFixed(2);
-      document.getElementById('nsSerialWarn').classList.add('hidden');
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+      renderWorkspace();
     }
 
     function createNewSheet() {
-      if (!isOfficer) return;
-      const date = document.getElementById('nsDate').value;
-      const serial = parseInt(document.getElementById('nsSerial').value, 10) || 1;
-      const openingBalance = parseFloat(document.getElementById('nsOpening').value) || 0;
-      if (!date) {
-        showToast('Select a valid date.', true);
+      if (!requireOfficer()) return;
+      const year = Number(document.getElementById("filterYear").value) || 2026;
+      if (state.closedYears.includes(year)) {
+        showBanner(`Fiscal year ${year} is closed. Re-open or select a new year.`, "warn");
+        return;
+      }
+      const month = Number(document.getElementById("filterMonth").value) || 0;
+      const yearSheets = state.sheets.filter(s => s.year === year).sort((a, b) => a.date.localeCompare(b.date) || a.serial - b.serial);
+      const last = yearSheets[yearSheets.length - 1];
+
+      let dateStr = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+      if (last && last.date) {
+        const d = new Date(last.date + "T00:00:00");
+        d.setDate(d.getDate() + 1);
+        if (d.getFullYear() === year) {
+          dateStr = d.toISOString().slice(0, 10);
+        }
+      }
+
+      const nextSerial = last ? (Number(last.serial) || 0) + 1 : 1;
+      const opening = last ? getSheetTotals(last).cashInHand : 0;
+
+      const newSheet = {
+        id: "s_" + Date.now(),
+        year,
+        month: Number(dateStr.slice(5, 7)) - 1,
+        date: dateStr,
+        serial: nextSerial,
+        manualSerial: false,
+        openingBalance: opening,
+        hoReceipt: 0,
+        hoNote: "",
+        otherReceipt: 0,
+        otherNote: "",
+        vouchers: {}
+      };
+      state.sheets.push(newSheet);
+      recomputeYearChain(year);
+      activeSheetId = newSheet.id;
+      persistState(`Created Sheet No. ${newSheet.serial} (${newSheet.date}).`);
+      populateFilters();
+      renderAll();
+    }
+
+    function closeCurrentYear() {
+      if (!requireOfficer()) return;
+      const year = Number(document.getElementById("filterYear").value);
+      if (!state.closedYears.includes(year)) {
+        state.closedYears.push(year);
+        persistState(`Year ${year} closed. Next year serials will start from 1.`);
+        renderAll();
+      }
+    }
+
+    function renderSheetStrip() {
+      const list = getFilteredSheets();
+      const strip = document.getElementById("sheetStrip");
+      const sel = document.getElementById("selectSheet");
+      sel.innerHTML = list.map(s => `<option value="${s.id}" ${s.id === activeSheetId ? "selected" : ""}>Sheet #${s.serial} (${s.date})</option>`).join("");
+      strip.innerHTML = list.length
+        ? list.map(s => `<button class="sheet-chip ${s.id === activeSheetId ? "active" : ""}" onclick="selectSheetById('${s.id}')">#${s.serial} · ${esc(s.date)}</button>`).join("")
+        : `<span style="font-size:12px;color:#475569;">No sheets in this month.</span>`;
+    }
+
+    function renderDailySheetHTML(sheet) {
+      const t = getSheetTotals(sheet);
+      const heads = state.heads.filter(h => h.active || (sheet.vouchers?.[h.id]?.length));
+      const rowsCount = Math.max(heads.length + 4, 34);
+      let lastSection = "";
+
+      const bodyRows = [];
+      for (let i = 0; i < rowsCount; i++) {
+        const h = heads[i];
+        let recvCell = "";
+        let recvAmt = "";
+
+        if (i === 0) {
+          recvCell = `<span class="head-click" onclick="openReceiptsModal('${sheet.id}')">Opening Balance</span>`;
+          recvAmt = fmtMoney(t.opening);
+        } else if (i === 2) {
+          recvCell = `<span class="head-click" onclick="openReceiptsModal('${sheet.id}')">Recvd from H/O</span>`;
+          recvAmt = t.ho ? fmtMoney(t.ho) : "";
+        } else if (i === 3) {
+          recvCell = `On ${esc(sheet.hoNote || ".........")}`;
+        } else if (i === 6) {
+          recvCell = `<span class="head-click" onclick="openReceiptsModal('${sheet.id}')">Recvd from Others</span>`;
+          recvAmt = t.other ? fmtMoney(t.other) : "";
+        } else if (i === 7) {
+          recvCell = `On ${esc(sheet.otherNote || ".........")}`;
+        }
+
+        let payCell = "";
+        let vrCell = "";
+        let payAmt = "";
+        let rowClass = "";
+
+        if (h) {
+          if (h.section && h.section !== lastSection) {
+            lastSection = h.section;
+            bodyRows.push(`
+              <tr class="section-row">
+                <td>${esc(recvCell)}</td>
+                <td class="num">${recvAmt}</td>
+                <td colspan="3">${esc(h.section)}</td>
+              </tr>
+            `);
+            recvCell = "";
+            recvAmt = "";
+          }
+          const vList = sheet.vouchers?.[h.id] || [];
+          const scanCount = vList.filter(v => v.scan).length;
+          const badge = scanCount ? `<span class="attach-badge">📎 ${scanCount}</span>` : "";
+          payCell = `<span class="head-click" onclick="openVoucherModal('${sheet.id}','${h.id}')">${esc(h.label)}${badge}</span>`;
+          vrCell = esc(t.vrList[h.id] || "");
+          payAmt = t.headTotals[h.id] ? fmtMoney(t.headTotals[h.id]) : "";
+        }
+
+        bodyRows.push(`
+          <tr class="${rowClass}">
+            <td>${recvCell}</td>
+            <td class="num">${recvAmt}</td>
+            <td>${payCell}</td>
+            <td>${vrCell}</td>
+            <td class="num">${payAmt}</td>
+          </tr>
+        `);
+      }
+
+      const cashClass = t.cashInHand < 0 ? "num neg-warn" : "num";
+
+      return `
+        <section id="anchor-${sheet.id}" class="a4-sheet">
+          <div class="sheet-header">
+            <div class="company-name">${esc(state.config.company)}</div>
+            <div class="sheet-title">Daily sheet of Receipt & Payment during Construction as on ${esc(fmtDateDisplay(sheet.date))}</div>
+          </div>
+          <div class="sheet-meta">
+            <div>Month: ${MONTHS[sheet.month]} ${sheet.year} ${state.closedYears.includes(sheet.year) ? "(CLOSED)" : ""}</div>
+            <div>
+              Sheet No.
+              <span class="editable-inline" onclick="editSheetSerial('${sheet.id}')">${sheet.serial}</span>
+            </div>
+          </div>
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th class="col-recv">Received</th>
+                <th class="col-recv-amt">Amount (Taka)</th>
+                <th class="col-pay">Payment</th>
+                <th class="col-vr">Vr. No.</th>
+                <th class="col-pay-amt">Amount (Taka)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyRows.join("")}
+              <tr class="total-row">
+                <td></td>
+                <td class="num"></td>
+                <td>TOTAL COSTS</td>
+                <td></td>
+                <td class="num">${fmtMoney(t.totalCosts)}</td>
+              </tr>
+              <tr class="total-row">
+                <td></td>
+                <td class="num"></td>
+                <td>CASH IN HAND</td>
+                <td></td>
+                <td class="${cashClass}">${fmtMoney(t.cashInHand)}</td>
+              </tr>
+              <tr class="grand-total">
+                <td></td>
+                <td class="num">${fmtMoney(t.totalReceived)}</td>
+                <td></td>
+                <td></td>
+                <td class="num">${fmtMoney(t.totalCosts + t.cashInHand)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="sig-row">
+            <div class="sig-line">Manager</div>
+            <div class="sig-line">Managing Director</div>
+            <div class="sig-line">Chairman</div>
+          </div>
+        </section>
+      `;
+    }
+
+    function editSheetSerial(sheetId) {
+      if (!requireOfficer()) return;
+      const sheet = state.sheets.find(s => s.id === sheetId);
+      if (!sheet) return;
+      const input = prompt("Enter Sheet No. (leave blank for auto):", sheet.serial);
+      if (input === null) return;
+      if (input.trim() === "") {
+        sheet.manualSerial = false;
+      } else {
+        const num = Number(input);
+        if (!Number.isInteger(num) || num < 1) {
+          showBanner("Enter a valid positive integer serial.", "err");
+          return;
+        }
+        sheet.serial = num;
+        sheet.manualSerial = true;
+      }
+      recomputeYearChain(sheet.year);
+      persistState("Sheet serial updated.");
+      renderAll();
+    }
+
+    function renderMonthlySummaryHTML() {
+      const year = Number(document.getElementById("filterYear").value);
+      const month = Number(document.getElementById("filterMonth").value);
+      const list = getFilteredSheets();
+
+      const firstSerial = list.length ? list[0].serial : "-";
+      const lastSerial = list.length ? list[list.length - 1].serial : "-";
+      const opening = list.length ? getSheetTotals(list[0]).opening : 0;
+      const closing = list.length ? getSheetTotals(list[list.length - 1]).cashInHand : 0;
+
+      let totalHo = 0, totalOther = 0, totalCosts = 0;
+      const headSums = {};
+      state.heads.forEach(h => headSums[h.id] = 0);
+
+      list.forEach(s => {
+        const t = getSheetTotals(s);
+        totalHo += t.ho;
+        totalOther += t.other;
+        totalCosts += t.totalCosts;
+        state.heads.forEach(h => { headSums[h.id] += t.headTotals[h.id] || 0; });
+      });
+
+      const rows = state.heads
+        .filter(h => h.active || headSums[h.id] > 0)
+        .map(h => `
+          <tr>
+            <td colspan="3">${esc(h.label)}</td>
+            <td colspan="2" class="num">${fmtMoney(headSums[h.id])}</td>
+          </tr>
+        `).join("");
+
+      return `
+        <section class="a4-sheet">
+          <div class="sheet-header">
+            <div class="company-name">${esc(state.config.company)}</div>
+            <div class="sheet-title">Monthly Summary (Top Sheet) — ${MONTHS[month]} ${year}</div>
+          </div>
+          <div class="sheet-meta">
+            <div>Sheets Included: ${list.length}</div>
+            <div>Serial Range: Sheet No. ${firstSerial} to ${lastSerial}</div>
+          </div>
+          <table class="sheet-table" style="margin-top:8px;">
+            <thead>
+              <tr>
+                <th colspan="3">Particulars</th>
+                <th colspan="2">Amount (Taka)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="3">Opening Balance (First Sheet of Month)</td><td colspan="2" class="num">${fmtMoney(opening)}</td></tr>
+              <tr><td colspan="3">Total Received from H/O</td><td colspan="2" class="num">${fmtMoney(totalHo)}</td></tr>
+              <tr><td colspan="3">Total Received from Others</td><td colspan="2" class="num">${fmtMoney(totalOther)}</td></tr>
+              ${rows}
+              <tr class="total-row"><td colspan="3">TOTAL PAYMENTS / COSTS</td><td colspan="2" class="num">${fmtMoney(totalCosts)}</td></tr>
+              <tr class="grand-total"><td colspan="3">CLOSING CASH IN HAND</td><td colspan="2" class="num">${fmtMoney(closing)}</td></tr>
+            </tbody>
+          </table>
+          <div class="sig-row">
+            <div class="sig-line">Manager</div>
+            <div class="sig-line">Managing Director</div>
+            <div class="sig-line">Chairman</div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById("workspace");
+      const list = getFilteredSheets();
+
+      if (activeTab === "summary") {
+        ws.innerHTML = renderMonthlySummaryHTML();
         return;
       }
 
-      const year = Number(date.slice(0, 4));
-      const month = Number(date.slice(5, 7)) - 1;
-
-      const dup = getSheetsForYear(year).some(s => s.serial === serial);
-      const newSheet = {
-        id: 'sh_' + Date.now(),
-        date,
-        serial,
-        openingBalance,
-        receipts: { ho: { amount: 0, note: '' }, others: { amount: 0, note: '' }, custom: [] },
-        vouchers: []
-      };
-
-      state.sheets.push(newSheet);
-      selectedYear = year;
-      selectedMonth = month;
-      currentSheetId = newSheet.id;
-      saveState();
-      closeModal('newSheetModal');
-      populateSelectors();
-      switchView('daily');
-      showToast(dup ? `Created Sheet No. ${serial} (Warning: duplicate serial)` : `Created Sheet No. ${serial}`);
-    }
-
-    function openEditSheetMetaModal() {
-      const sheet = getCurrentSheet();
-      if (!sheet) return;
-      document.getElementById('emDate').value = sheet.date;
-      document.getElementById('emSerial').value = sheet.serial;
-      document.getElementById('emOpening').value = sheet.openingBalance;
-      document.getElementById('editMetaModal').classList.remove('hidden');
-    }
-
-    function saveSheetMeta() {
-      const sheet = getCurrentSheet();
-      if (!sheet) return;
-      sheet.date = document.getElementById('emDate').value;
-      sheet.serial = parseInt(document.getElementById('emSerial').value, 10) || sheet.serial;
-      sheet.openingBalance = parseFloat(document.getElementById('emOpening').value) || 0;
-      selectedYear = Number(sheet.date.slice(0, 4));
-      selectedMonth = Number(sheet.date.slice(5, 7)) - 1;
-      saveState();
-      closeModal('editMetaModal');
-      populateSelectors();
-      renderCurrentView();
-      showToast('Sheet details updated');
-    }
-
-    function deleteCurrentSheet() {
-      const sheet = getCurrentSheet();
-      if (!sheet) return;
-      state.sheets = state.sheets.filter(s => s.id !== sheet.id);
-      currentSheetId = null;
-      saveState();
-      populateSelectors();
-      renderCurrentView();
-      showToast(`Deleted Sheet No. ${sheet.serial}`);
-    }
-
-    function toggleCloseCurrentYear() {
-      const idx = state.closedYears.indexOf(selectedYear);
-      if (idx > -1) {
-        state.closedYears.splice(idx, 1);
-        showToast(`Year ${selectedYear} re-opened`);
-      } else {
-        state.closedYears.push(selectedYear);
-        showToast(`Year ${selectedYear} closed & locked`);
+      if (activeTab === "scroll") {
+        const jumpButtons = list.map(s =>
+          `<button class="jump-btn" onclick="document.getElementById('anchor-${s.id}')?.scrollIntoView({behavior:'smooth'})">#${s.serial}</button>`
+        ).join("");
+        ws.innerHTML = `
+          <div class="scroll-controls">
+            <strong>Jump to Sheet (${list.length}):</strong>
+            ${jumpButtons || "<span>No sheets</span>"}
+          </div>
+          ${list.map(renderDailySheetHTML).join("")}
+        `;
+        return;
       }
-      saveState();
-      populateSelectors();
+
+      const sheet = list.find(s => s.id === activeSheetId) || list[0];
+      ws.innerHTML = sheet ? renderDailySheetHTML(sheet) : `<div class="a4-sheet">No sheets found for this month.</div>`;
     }
 
-    // ==================== HEAD MANAGEMENT ====================
+    /* Voucher & Scanned File Compression */
+    function openVoucherModal(sheetId, headId) {
+      activeSheetId = sheetId;
+      modalHeadId = headId;
+      const sheet = state.sheets.find(s => s.id === sheetId);
+      const head = state.heads.find(h => h.id === headId);
+      if (!sheet || !head) return;
+
+      document.getElementById("voucherModalTitle").textContent = `${head.label} — Sheet #${sheet.serial}`;
+      draftVouchers = structuredClone(sheet.vouchers?.[headId] || []);
+      renderVoucherDrafts();
+
+      document.getElementById("btnAddVoucherRow").disabled = !isOfficer;
+      document.getElementById("btnSaveVouchers").disabled = !isOfficer;
+      document.getElementById("voucherModal").classList.add("open");
+    }
+
+    function renderVoucherDrafts() {
+      const body = document.getElementById("voucherModalBody");
+      if (!draftVouchers.length) {
+        body.innerHTML = `<div style="color:#64748b;">No vouchers added for this head yet.</div>`;
+        return;
+      }
+      body.innerHTML = draftVouchers.map((v, idx) => `
+        <div class="voucher-card">
+          <div class="field">
+            <label>Vr. No.</label>
+            <input type="text" value="${esc(v.vrNo)}" ${isOfficer ? "" : "disabled"} onchange="draftVouchers[${idx}].vrNo=this.value" />
+          </div>
+          <div class="field">
+            <label>Note / Qty</label>
+            <input type="text" value="${esc(v.note)}" ${isOfficer ? "" : "disabled"} onchange="draftVouchers[${idx}].note=this.value" />
+          </div>
+          <div class="field">
+            <label>Amount (Taka)</label>
+            <input type="number" step="0.01" value="${Number(v.amount) || 0}" ${isOfficer ? "" : "disabled"} onchange="draftVouchers[${idx}].amount=Number(this.value)||0" />
+          </div>
+          <div class="field">
+            <label>Scanned Voucher (Img/PDF)</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${isOfficer ? `<input type="file" accept="image/*,application/pdf" onchange="attachVoucherScan(event, ${idx})" />` : ""}
+              ${v.scan ? `<button class="btn" onclick="openLightbox(${idx})">View Scan</button>` : ""}
+              ${isOfficer ? `<button class="btn danger" onclick="removeVoucherDraft(${idx})">Delete</button>` : ""}
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addVoucherDraft() {
+      if (!requireOfficer()) return;
+      draftVouchers.push({ id: "v_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), vrNo: "", note: "", amount: 0, scan: null });
+      renderVoucherDrafts();
+    }
+
+    function removeVoucherDraft(idx) {
+      if (!requireOfficer()) return;
+      draftVouchers.splice(idx, 1);
+      renderVoucherDrafts();
+    }
+
+    async function compressImageFile(file) {
+      const dataUrl = await new Promise((res, rej) => {
+        const reader = new FileReader();
+        reader.onload = () => res(reader.result);
+        reader.onerror = rej;
+        reader.readAsDataURL(file);
+      });
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = dataUrl;
+      });
+      const maxW = 1000;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.72);
+    }
+
+    async function attachVoucherScan(event, idx) {
+      if (!requireOfficer()) return;
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        let dataUrl;
+        if (file.type === "application/pdf") {
+          if (file.size > 1.5 * 1024 * 1024) {
+            showBanner("PDF is larger than 1.5MB; please use a smaller scan.", "warn");
+            return;
+          }
+          dataUrl = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = rej;
+            r.readAsDataURL(file);
+          });
+        } else {
+          dataUrl = await compressImageFile(file);
+        }
+        draftVouchers[idx].scan = { name: file.name, type: file.type === "application/pdf" ? "application/pdf" : "image/jpeg", dataUrl };
+        renderVoucherDrafts();
+        showBanner(`Attached ${file.name}. Click "Save Changes" to store.`, "ok");
+      } catch (e) {
+        showBanner("Failed to process scanned file.", "err");
+      }
+    }
+
+    function saveVouchers() {
+      if (!requireOfficer()) return;
+      const sheet = state.sheets.find(s => s.id === activeSheetId);
+      if (!sheet || !modalHeadId) return;
+      sheet.vouchers = sheet.vouchers || {};
+      sheet.vouchers[modalHeadId] = draftVouchers.filter(v => (Number(v.amount) || 0) > 0 || v.vrNo || v.note || v.scan);
+      recomputeYearChain(sheet.year);
+      persistState("Vouchers saved and balances recalculated.");
+      closeModal("voucherModal");
+      renderAll();
+    }
+
+    function openLightbox(idx) {
+      const scan = draftVouchers[idx]?.scan;
+      if (!scan) return;
+      lightboxZoom = 1;
+      document.getElementById("lightboxTitle").textContent = scan.name || "Scanned Voucher";
+      const dl = document.getElementById("lightboxDownload");
+      dl.href = scan.dataUrl;
+      dl.download = scan.name || "voucher-scan";
+      const stage = document.getElementById("lightboxStage");
+      if (scan.type === "application/pdf") {
+        stage.innerHTML = `<iframe src="${scan.dataUrl}"></iframe>`;
+      } else {
+        stage.innerHTML = `<img id="lightboxImg" src="${scan.dataUrl}" style="transform:scale(1)" />`;
+      }
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    function zoomLightbox(delta) {
+      const img = document.getElementById("lightboxImg");
+      if (!img) return;
+      lightboxZoom = Math.max(0.4, Math.min(3, lightboxZoom + delta));
+      img.style.transform = `scale(${lightboxZoom})`;
+    }
+
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("open");
+    }
+
+    /* Receipts Modal */
+    function openReceiptsModal(sheetId) {
+      const sheet = state.sheets.find(s => s.id === sheetId);
+      if (!sheet) return;
+      activeSheetId = sheetId;
+      const dis = isOfficer ? "" : "disabled";
+      document.getElementById("receiptsModalBody").innerHTML = `
+        <div class="field"><label>Opening Balance</label><input id="recOpening" type="number" step="0.01" value="${Number(sheet.openingBalance)||0}" ${dis}/></div>
+        <div class="field"><label>Recvd from H/O</label><input id="recHo" type="number" step="0.01" value="${Number(sheet.hoReceipt)||0}" ${dis}/></div>
+        <div class="field"><label>H/O Note ("On ...")</label><input id="recHoNote" type="text" value="${esc(sheet.hoNote)}" ${dis}/></div>
+        <div class="field"><label>Recvd from Others</label><input id="recOther" type="number" step="0.01" value="${Number(sheet.otherReceipt)||0}" ${dis}/></div>
+        <div class="field"><label>Others Note ("On ...")</label><input id="recOtherNote" type="text" value="${esc(sheet.otherNote)}" ${dis}/></div>
+      `;
+      document.getElementById("receiptsModal").classList.add("open");
+    }
+
+    function saveReceipts() {
+      if (!requireOfficer()) return;
+      const sheet = state.sheets.find(s => s.id === activeSheetId);
+      if (!sheet) return;
+      sheet.openingBalance = Number(document.getElementById("recOpening").value) || 0;
+      sheet.hoReceipt = Number(document.getElementById("recHo").value) || 0;
+      sheet.hoNote = document.getElementById("recHoNote").value.trim();
+      sheet.otherReceipt = Number(document.getElementById("recOther").value) || 0;
+      sheet.otherNote = document.getElementById("recOtherNote").value.trim();
+      recomputeYearChain(sheet.year);
+      persistState("Receipts updated.");
+      closeModal("receiptsModal");
+      renderAll();
+    }
+
+    /* Heads Modal */
+    let draftHeads = [];
     function openHeadsModal() {
-      renderHeadsManageTable();
-      document.getElementById('headsModal').classList.remove('hidden');
+      draftHeads = structuredClone(state.heads);
+      renderDraftHeads();
+      document.getElementById("headsModal").classList.add("open");
     }
 
-    function renderHeadsManageTable() {
-      const body = document.getElementById('headsManageBody');
-      body.innerHTML = state.heads.map((h, i) => `
-        <tr class="${h.archived ? 'opacity-50 bg-slate-50' : ''}">
-          <td class="border border-slate-200 p-2 font-medium">${h.section}</td>
-          <td class="border border-slate-200 p-2">${h.label}</td>
-          <td class="border border-slate-200 p-1.5 text-center whitespace-nowrap">
-            <button onclick="moveHead(${i}, -1)" class="px-1 text-slate-600 hover:text-black">↑</button>
-            <button onclick="moveHead(${i}, 1)" class="px-1 text-slate-600 hover:text-black">↓</button>
-            <button onclick="toggleArchiveHead('${h.id}')" class="ml-1 text-[11px] font-semibold ${h.archived ? 'text-emerald-600' : 'text-rose-600'}">
-              ${h.archived ? 'Restore' : 'Hide'}
-            </button>
-          </td>
-        </tr>`).join('');
+    function renderDraftHeads() {
+      const dis = isOfficer ? "" : "disabled";
+      document.getElementById("headsModalBody").innerHTML = draftHeads.map((h, i) => `
+        <div class="voucher-card">
+          <div class="field"><label>Section</label><input type="text" value="${esc(h.section)}" ${dis} onchange="draftHeads[${i}].section=this.value"/></div>
+          <div class="field"><label>Head Name</label><input type="text" value="${esc(h.label)}" ${dis} onchange="draftHeads[${i}].label=this.value"/></div>
+          <div class="field"><label>Active</label><input type="checkbox" ${h.active ? "checked" : ""} ${dis} onchange="draftHeads[${i}].active=this.checked"/></div>
+        </div>
+      `).join("");
     }
 
-    function addNewHead() {
-      const label = document.getElementById('newHeadLabel').value.trim();
-      const section = document.getElementById('newHeadSection').value;
-      if (!label) return;
-      state.heads.push({ id: 'h_' + Date.now(), section, label, archived: false });
-      document.getElementById('newHeadLabel').value = '';
-      saveState();
-      renderHeadsManageTable();
-      renderCurrentView();
-      showToast('Payment head added');
+    function addHeadRow() {
+      if (!requireOfficer()) return;
+      draftHeads.push({ id: "h_" + Date.now(), section: "", label: "New Head", active: true });
+      renderDraftHeads();
     }
 
-    function moveHead(idx, dir) {
-      const target = idx + dir;
-      if (target < 0 || target >= state.heads.length) return;
-      const tmp = state.heads[idx];
-      state.heads[idx] = state.heads[target];
-      state.heads[target] = tmp;
-      saveState();
-      renderHeadsManageTable();
-      renderCurrentView();
+    function saveHeads() {
+      if (!requireOfficer()) return;
+      state.heads = draftHeads.filter(h => h.label.trim());
+      persistState("Payment heads saved.");
+      closeModal("headsModal");
+      renderAll();
     }
 
-    function toggleArchiveHead(id) {
-      const h = state.heads.find(x => x.id === id);
-      if (h) h.archived = !h.archived;
-      saveState();
-      renderHeadsManageTable();
-      renderCurrentView();
-    }
-
-    // ==================== SETTINGS & BACKUP ====================
+    /* Settings / Backup / D1 */
     function openSettingsModal() {
-      document.getElementById('cfgCompany').value = state.config.companyName || '';
-      document.getElementById('cfgSubtitle').value = state.config.subtitle || '';
-      document.getElementById('cfgPin').value = state.config.adminPin || '1234';
-      document.getElementById('cfgApiUrl').value = state.config.apiBaseUrl || '';
-      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById("cfgCompany").value = state.config.company;
+      document.getElementById("cfgPin").value = state.config.pin;
+      document.getElementById("cfgApiUrl").value = state.config.apiBaseUrl || "";
+      document.getElementById("settingsModal").classList.add("open");
     }
 
     function saveSettings() {
-      state.config.companyName = document.getElementById('cfgCompany').value.trim() || 'ASM Packall Export Industry Ltd.';
-      state.config.subtitle = document.getElementById('cfgSubtitle').value.trim() || 'Daily sheet of Receipt & Payment during Construction as on';
-      state.config.adminPin = document.getElementById('cfgPin').value.trim() || '1234';
-      state.config.apiBaseUrl = document.getElementById('cfgApiUrl').value.trim();
-      saveState();
-      closeModal('settingsModal');
-      populateSelectors();
-      renderCurrentView();
-      showToast('Settings saved');
+      if (!requireOfficer()) return;
+      state.config.company = document.getElementById("cfgCompany").value.trim() || state.config.company;
+      state.config.pin = document.getElementById("cfgPin").value.trim() || state.config.pin;
+      state.config.apiBaseUrl = document.getElementById("cfgApiUrl").value.trim();
+      persistState("Settings saved.");
+      closeModal("settingsModal");
+      renderAll();
     }
 
-    function exportJsonBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
-      a.download = `asm-packall-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `receipt-payment-backup-${new Date().toISOString().slice(0,10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Backup exported');
     }
 
-    function importJsonBackup(event) {
-      const file = event.target.files[0];
+    function importBackupJson(e) {
+      if (!requireOfficer()) return;
+      const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = () => {
         try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed && Array.isArray(parsed.sheets) && Array.isArray(parsed.heads)) {
-            state = parsed;
-            saveState();
-            populateSelectors();
-            renderCurrentView();
-            closeModal('settingsModal');
-            showToast('Backup restored successfully');
-          } else {
-            showToast('Invalid backup file format.', true);
-          }
-        } catch (err) {
-          showToast('Failed to parse JSON backup.', true);
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.sheets) || !Array.isArray(parsed.heads)) throw new Error("Invalid backup");
+          state = parsed;
+          activeSheetId = state.sheets[0]?.id || null;
+          persistState("Backup restored.");
+          closeModal("settingsModal");
+          populateFilters();
+          renderAll();
+        } catch {
+          showBanner("Invalid JSON backup file.", "err");
         }
       };
       reader.readAsText(file);
     }
 
-    function resetToSampleSeed() {
-      state = createSeedState();
-      selectedYear = 2026;
-      selectedMonth = 0;
-      currentSheetId = state.sheets[0].id;
-      saveState();
-      populateSelectors();
-      renderCurrentView();
-      closeModal('settingsModal');
-      showToast('Reset to January 2026 sample sheet');
+    async function syncToCloudflare() {
+      if (!requireOfficer()) return;
+      const base = (state.config.apiBaseUrl || "").replace(/\/+$/, "");
+      if (!base) {
+        showBanner("Set Cloudflare Worker API Base URL in Settings first.", "warn");
+        return;
+      }
+      try {
+        const res = await fetch(`${base}/api/sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showBanner("Synced state to Cloudflare Worker / D1.", "ok");
+      } catch (err) {
+        showBanner(`Cloudflare sync failed: ${err.message}`, "err");
+      }
     }
 
-    // ==================== INLINE PWA MANIFEST ====================
-    function attachInlineManifest() {
-      const manifest = {
-        name: 'ASM Packall Daily & Monthly Accounting',
-        short_name: 'ASM Accounts',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#0f172a'
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = URL.createObjectURL(blob);
-      document.head.appendChild(link);
+    function resetDemoData() {
+      if (!requireOfficer()) return;
+      if (!confirm("Reset all sheets and vouchers to demo data?")) return;
+      state = buildSeedState();
+      activeSheetId = state.sheets[1]?.id || state.sheets[0]?.id || null;
+      persistState("Demo data restored.");
+      closeModal("settingsModal");
+      populateFilters();
+      renderAll();
     }
 
-    // ==================== INIT ====================
-    window.addEventListener('DOMContentLoaded', () => {
-      attachInlineManifest();
-      updateAuthUI();
-      populateSelectors();
-      renderCurrentView();
-    });
+    function renderAll() {
+      renderSheetStrip();
+      renderWorkspace();
+    }
+
+    populateFilters();
+    syncRoleUI();
+    renderAll();
   </script>
 </body>
 </html>
