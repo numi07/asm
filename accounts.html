@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ASM Packall Export Industry Ltd. — Daily Receipt & Payment Sheet</title>
+
+  <!-- PWA Manifest & App Config (Installs directly to /accounts) -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"ASM Packall Ledger","short_name":"ASM Ledger","start_url":"https://asmpackall.vercel.app/accounts","scope":"https://asmpackall.vercel.app/accounts","display":"standalone","background_color":"%23ffffff","theme_color":"%230f172a"}' />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ASM Ledger" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
   <style>
     :root {
       --bg: #f1f5f9;
@@ -83,7 +91,7 @@
     .btn.red { background: var(--err); color: #fff; border-color: var(--err); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Officer-only hidden buttons */
+    /* Officer-only hidden elements */
     .officer-btn {
       display: none;
     }
@@ -545,7 +553,14 @@
     <div class="subbar-group">
       <label>Year <select id="yearSel" onchange="onFilter()"></select></label>
       <label>Month <select id="monthSel" onchange="onFilter()"></select></label>
+      
+      <!-- Date Selector Dropdown (Placed on the left of Sheet selector) -->
+      <label>Date <select id="dateSel" onchange="pickSheet(this.value)"></select></label>
       <label>Sheet <select id="sheetSel" onchange="pickSheet(this.value)"></select></label>
+      
+      <!-- Officer Sheet Controls: Edit Date & Delete Sheet -->
+      <button id="editDateBtn" class="btn officer-btn" onclick="editDate(curSheetId)" title="Edit Date of Current Sheet">📅 Edit Date</button>
+      <button id="deleteSheetBtn" class="btn red officer-btn" onclick="deleteCurrentSheet()" title="Delete Current Sheet Permanently">🗑️ Delete Sheet</button>
       <button id="closeYearBtn" class="btn officer-btn" onclick="closeYear()">Close Year</button>
     </div>
     <div class="subbar-group">
@@ -698,7 +713,7 @@
   <script>
     const KEY = "asm_ledger_v2_updated";
     const DEFAULT_API = "https://asm-ledger-api.asmpackallcloud.workers.dev";
-    // Cryptographic SHA-256 Hash of default PIN "1234" (Secure against code extraction)
+    // Cryptographic SHA-256 Hash of default PIN "1234"
     const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
     const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 Minutes auto logout
@@ -784,13 +799,9 @@
           if (!d.cfg.address) d.cfg.address = "Plot No: 59 & 60, Mongla EPZ, Mongla, Bagerhat";
           if (!Array.isArray(d.cfg.signatures)) d.cfg.signatures = ["Manager", "Managing Director", "Chairman"];
           if (!d.topAttachments) d.topAttachments = {};
-          // Ensure auto API is present
           if (!d.cfg.api || d.cfg.api.trim() === "") d.cfg.api = DEFAULT_API;
-          // Protect and upgrade plain pin to hash if exists
-          if (!d.cfg.pinHash) {
-            d.cfg.pinHash = DEFAULT_PIN_HASH;
-          }
-          delete d.cfg.pin; // Delete plain text PIN completely
+          if (!d.cfg.pinHash) d.cfg.pinHash = DEFAULT_PIN_HASH;
+          delete d.cfg.pin;
           return d;
         }
         return seed();
@@ -864,7 +875,7 @@
       return true;
     }
 
-    /* 5-Minutes Activity & Session Management */
+    /* Session & Inactivity Management */
     function recordActivity() {
       if (officer) {
         localStorage.setItem("asm_officer_last_active", Date.now().toString());
@@ -897,11 +908,10 @@
       }
     }
 
-    // Attach listeners for user activity
     ['mousedown', 'mousemove', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
       window.addEventListener(evt, recordActivity, { passive: true });
     });
-    setInterval(checkInactivity, 10000); // Check every 10 seconds
+    setInterval(checkInactivity, 10000);
 
     function toggleLogin() {
       if (officer) { 
@@ -941,7 +951,6 @@
       }
     }
 
-    /* Hide officer-only elements totally for viewers */
     function syncAuth() {
       const b = document.getElementById("roleBadge");
       b.textContent = officer ? "Officer" : "Viewer";
@@ -983,6 +992,7 @@
     }
 
     function pickSheet(id) {
+      if (!id) return;
       curSheetId = id;
       const s = db.sheets.find(x => x.id === id);
       if (s) { 
@@ -1043,6 +1053,55 @@
       recompute(y);
       curSheetId = ns.id;
       saveDb(`Sheet No. ${ns.serial} created.`);
+      initFilters();
+      render();
+    }
+
+    /* Edit Sheet Date Functionality */
+    function editDate(id) {
+      if (!needOfficer()) return;
+      const s = db.sheets.find(x => x.id === id);
+      if (!s) return;
+      const val = prompt("Edit Sheet Date (Format: YYYY-MM-DD):", s.date);
+      if (val === null) return;
+      const trimmed = val.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        return toast("Invalid format! Use YYYY-MM-DD (e.g. 2026-01-30)", "err");
+      }
+      const d = new Date(trimmed + "T00:00:00");
+      if (isNaN(d.getTime())) {
+        return toast("Invalid Date!", "err");
+      }
+      s.date = trimmed;
+      s.year = d.getFullYear();
+      s.month = d.getMonth();
+      recompute(s.year);
+      saveDb(`Sheet date updated to ${fmtDateShort(s.date)}.`);
+      initFilters();
+      render();
+    }
+
+    /* Delete Sheet Permanently */
+    function deleteCurrentSheet() {
+      if (!needOfficer()) return;
+      if (!curSheetId) return toast("No sheet selected.", "warn");
+      const s = db.sheets.find(x => x.id === curSheetId);
+      if (!s) return;
+      
+      const confirmDelete = confirm(`Are you sure you want to completely delete Sheet No. ${s.serial} (${fmtDateShort(s.date)})?\nAll vouchers and receipts in this sheet will be permanently removed!`);
+      if (!confirmDelete) return;
+
+      const y = s.year;
+      db.sheets = db.sheets.filter(x => x.id !== curSheetId);
+      if (!db.sheets.length) {
+        db.sheets = [
+          { id:"s_"+Date.now(), year:y, month:0, date:`${y}-01-01`, serial:1, manual:false, opening:0, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
+        ];
+      }
+      recompute(y);
+      const remaining = db.sheets.filter(x => x.year === y);
+      curSheetId = remaining.length ? remaining[remaining.length - 1].id : db.sheets[0].id;
+      saveDb(`Sheet No. ${s.serial} deleted.`);
       initFilters();
       render();
     }
@@ -1113,7 +1172,7 @@
             <div class="sheet-top">
               <div class="sheet-company">${esc(db.cfg.company)}</div>
               <div class="sheet-factory">${esc(db.cfg.address || "")}</div>
-              <div class="sheet-subtitle">Daily sheet of Receipt & Payment during Construction as on ${esc(fmtDate(s.date))}</div>
+              <div class="sheet-subtitle">Daily sheet of Receipt & Payment during Construction as on <span class="${officer ? 'click-edit' : ''}" onclick="editDate('${s.id}')" title="${officer ? 'Click to edit date' : ''}">${esc(fmtDate(s.date))}</span></div>
             </div>
             <div class="sheet-meta">
               <div>Month: ${MONTHS[s.month]} ${s.year} ${db.closedYears.includes(s.year) ? "(CLOSED)" : ""}</div>
@@ -1154,7 +1213,6 @@
       `;
     }
 
-    /* Top Sheet Storage Keys */
     function getTopKey() {
       const y = Number(document.getElementById("yearSel").value);
       const m = Number(document.getElementById("monthSel").value);
@@ -1291,7 +1349,6 @@
               </div>
             </div>
 
-            <!-- Print list of attachments (clean footnote) -->
             ${topAtts.length ? `
               <div style="margin-top:8px; font-size:10px; color:#334155; display:none;" class="print-attachments">
                 <strong>Attached Supporting Documents (${topAtts.length}):</strong> ${topAtts.map(a => esc(a.name)).join(", ")}
@@ -1303,7 +1360,6 @@
       `;
     }
 
-    /* Top Sheet Attachments Management */
     function openTopAttachModal() {
       const y = Number(document.getElementById("yearSel").value);
       const m = Number(document.getElementById("monthSel").value);
@@ -1519,7 +1575,17 @@
 
     function render() {
       const list = monthSheets();
-      document.getElementById("sheetSel").innerHTML = list.map(s => `<option value="${s.id}" ${s.id===curSheetId?"selected":""}>#${s.serial} (${fmtDateShort(s.date)})</option>`).join("");
+
+      // Synchronize Sheet Dropdown
+      document.getElementById("sheetSel").innerHTML = list.length
+        ? list.map(s => `<option value="${s.id}" ${s.id===curSheetId?"selected":""}>#${s.serial} (${fmtDateShort(s.date)})</option>`).join("")
+        : `<option value="">No sheets</option>`;
+
+      // Synchronize Date Dropdown on the Left of Sheet
+      document.getElementById("dateSel").innerHTML = list.length
+        ? list.map(s => `<option value="${s.id}" ${s.id===curSheetId?"selected":""}>${fmtDateShort(s.date)} (#${s.serial})</option>`).join("")
+        : `<option value="">No dates</option>`;
+
       document.getElementById("sheetTabs").innerHTML = list.length
         ? list.map(s => `<button class="sheet-pill ${s.id===curSheetId?"active":""}" onclick="pickSheet('${s.id}')">#${s.serial} · ${esc(fmtDateShort(s.date))}</button>`).join("")
         : `<span style="font-size:12px;color:#475569;">No sheets in this month.</span>`;
@@ -1631,7 +1697,6 @@
       document.getElementById("lightbox").classList.remove("open");
     }
 
-    /* Vouchers & Head Scans Direct */
     function getHeadScanItems(sheetId, headId) {
       const s = db.sheets.find(x => x.id === sheetId);
       if (!s) return [];
