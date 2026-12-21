@@ -28,7 +28,7 @@
       font-size: 13px;
     }
 
-    /* Top App Bar (kept close to original clean shell) */
+    /* Top App Bar */
     .topbar {
       position: sticky;
       top: 0;
@@ -143,7 +143,7 @@
     .toast.warn { background: #fef3c7; border: 1px solid #d97706; color: #78350f; }
     .toast.err { background: #fee2e2; border: 1px solid #dc2626; color: #7f1d1d; }
 
-    /* Original A4 Sheet Design */
+    /* A4 Sheet Display */
     .wrap {
       padding: 14px;
       display: flex;
@@ -175,26 +175,36 @@
     .sheet {
       width: 100%;
       max-width: 210mm;
+      min-height: 285mm;
       background: var(--paper);
       border: 1px solid #94a3b8;
       box-shadow: 0 4px 18px rgba(0,0,0,0.08);
-      padding: 8mm 9mm;
+      padding: 10mm 12mm;
       color: #000;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
     .sheet-top {
       text-align: center;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .sheet-company {
       font-size: 16px;
       font-weight: 700;
       text-decoration: underline;
     }
+    .sheet-factory {
+      font-size: 11px;
+      color: #334155;
+      margin-top: 1px;
+      font-weight: 500;
+    }
     .sheet-subtitle {
       font-size: 12px;
       font-weight: 600;
       text-decoration: underline;
-      margin-top: 2px;
+      margin-top: 3px;
     }
     .sheet-meta {
       display: flex;
@@ -215,6 +225,10 @@
       table-layout: fixed;
       font-size: 11px;
     }
+    /* Fixed Row Heights for uniform appearance */
+    table.ledger tr {
+      height: 22px;
+    }
     table.ledger th,
     table.ledger td {
       border: 1px solid var(--border);
@@ -222,6 +236,7 @@
       vertical-align: middle;
       overflow: hidden;
       text-overflow: ellipsis;
+      height: 22px;
     }
     table.ledger th {
       background: #f1f5f9;
@@ -265,18 +280,23 @@
     }
     .neg { color: var(--err); font-weight: 700; }
 
+    /* Dynamic Signatures Footer */
     .signatures {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 26px;
-      margin-top: 44px;
+      grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+      margin-bottom: 4px;
       text-align: center;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
     }
     .sig-box {
       border-top: 1px solid #000;
       padding-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Modals */
@@ -342,7 +362,7 @@
       border-radius: 4px;
     }
 
-    /* Scan Lightbox */
+    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -371,23 +391,42 @@
     .lightbox-body img { max-width: 100%; background: #fff; transition: transform 0.15s; }
     .lightbox-body iframe { width: 92vw; height: 82vh; border: 0; background: #fff; }
 
-    @page { size: A4 portrait; margin: 7mm; }
+    /* Accurate A4 Print Margins */
+    @page { 
+      size: A4 portrait; 
+      margin: 12mm 10mm 12mm 10mm; 
+    }
     @media print {
-      body { background: #fff; }
-      .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox {
+      body { 
+        background: #fff !important; 
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox, .no-print {
         display: none !important;
       }
-      .wrap { padding: 0; gap: 0; }
+      .wrap { 
+        padding: 0 !important; 
+        margin: 0 !important; 
+        gap: 0 !important; 
+        display: block !important;
+      }
       .sheet {
-        box-shadow: none;
-        border: none;
-        max-width: none;
-        width: 100%;
-        padding: 0;
+        box-shadow: none !important;
+        border: 1px solid #333 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 6mm 8mm !important;
+        margin: 0 0 10mm 0 !important;
         page-break-after: always;
         break-after: page;
       }
-      .sheet:last-child { page-break-after: auto; break-after: auto; }
+      .sheet:last-child { 
+        page-break-after: auto !important; 
+        break-after: auto !important; 
+      }
     }
   </style>
 </head>
@@ -400,9 +439,10 @@
     <div class="topbar-actions">
       <button id="loginBtn" class="btn dark" onclick="toggleLogin()">Officer Login</button>
       <button id="newSheetBtn" class="btn green" onclick="addSheet()">+ New Sheet</button>
-      <button class="btn" onclick="window.print()">Print A4</button>
+      <button class="btn blue" onclick="printDoc('current')">Print / PDF (Current)</button>
+      <button class="btn" onclick="printDoc('all')">Print / PDF (All Sheets)</button>
       <button class="btn dark" onclick="openHeads()">Heads</button>
-      <button class="btn dark" onclick="openSettings()">Backup / D1</button>
+      <button class="btn dark" onclick="openSettings()">Settings / D1</button>
     </div>
   </header>
 
@@ -417,6 +457,7 @@
       <button id="tabDaily" class="btn blue" onclick="setView('daily')">Daily Sheet</button>
       <button id="tabScroll" class="btn" onclick="setView('scroll')">All Month Sheets (Scroll)</button>
       <button id="tabSummary" class="btn" onclick="setView('summary')">Monthly Top Sheet</button>
+      <button id="tabYearly" class="btn" onclick="setView('yearly')">Yearly Top Sheet</button>
     </div>
   </div>
 
@@ -424,7 +465,7 @@
   <div id="toast" class="toast"></div>
   <main id="wrap" class="wrap"></main>
 
-  <!-- Voucher Modal (with scanned image/PDF support) -->
+  <!-- Voucher Modal -->
   <div id="voucherModal" class="modal-bg">
     <div class="modal">
       <div class="modal-hd">
@@ -491,32 +532,34 @@
     </div>
   </div>
 
-  <!-- Settings / Backup / D1 Modal -->
+  <!-- Settings / Backup Modal -->
   <div id="settingsModal" class="modal-bg">
     <div class="modal">
       <div class="modal-hd">
-        <span>Settings, Backup & Cloudflare D1</span>
+        <span>Settings, Signatures & Cloudflare D1</span>
         <button class="btn" onclick="closeModals()">✕</button>
       </div>
       <div class="modal-bd">
         <div class="f-group"><label>Company Name</label><input id="cfgCompany" type="text" /></div>
+        <div class="f-group"><label>Factory Address</label><input id="cfgAddress" type="text" /></div>
+        <div class="f-group"><label>Signatures / Designations (Comma-separated)</label><input id="cfgSignatures" type="text" placeholder="e.g. Accounts Officer, Manager, Managing Director, Chairman" /></div>
         <div class="f-group"><label>Officer PIN</label><input id="cfgPin" type="text" /></div>
         <div class="f-group"><label>Cloudflare Worker API URL</label><input id="cfgApi" type="url" placeholder="https://your-worker.workers.dev" /></div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button class="btn blue" onclick="exportJson()">Export JSON</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+          <button class="btn blue" onclick="exportJson()">Export JSON Backup</button>
           <label class="btn">Import JSON <input type="file" accept="application/json" style="display:none" onchange="importJson(event)" /></label>
           <button class="btn" onclick="syncD1()">Sync to D1</button>
           <button class="btn red" onclick="resetSeed()">Reset Demo</button>
         </div>
       </div>
       <div class="modal-ft">
-        <button class="btn green" onclick="saveSettings()">Save</button>
+        <button class="btn green" onclick="saveSettings()">Save Settings</button>
         <button class="btn" onclick="closeModals()">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- Scan Lightbox -->
+  <!-- Lightbox -->
   <div id="lightbox" class="lightbox">
     <div class="lightbox-bar">
       <span id="lbTitle">Scanned Voucher</span>
@@ -531,7 +574,7 @@
   </div>
 
   <script>
-    const KEY = "asm_ledger_v1_updated";
+    const KEY = "asm_ledger_v2_updated";
     const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     const HEADS = [
       { id:"h1", sec:"", name:"Utility Bills for the month of", active:true },
@@ -568,13 +611,19 @@
 
     function seed() {
       return {
-        cfg: { company: "ASM Packall Export Industry Ltd.", pin: "1234", api: "" },
+        cfg: { 
+          company: "ASM Packall Export Industry Ltd.",
+          address: "Plot No: 59 & 60, Mongla EPZ, Mongla, Bagerhat",
+          signatures: ["Accounts Officer", "Manager", "Managing Director", "Chairman"],
+          pin: "1234", 
+          api: "" 
+        },
         closedYears: [],
         heads: JSON.parse(JSON.stringify(HEADS)),
         sheets: [
           { id:"s9", year:2026, month:0, date:"2026-01-28", serial:9, manual:false, opening:58990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} },
-          { id:"s10", year:2026, month:0, date:"2026-01-29", serial:10, manual:false, opening:58990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{ h28:[{ id:"v1", vr:"VR-10", note:"Paint", amount:20000, scan:null }] } },
-          { id:"s11", year:2026, month:0, date:"2026-01-30", serial:11, manual:false, opening:38990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
+          { id:"s10", year:2026, month:0, date:"2026-01-29", serial:10, manual:false, opening:58990, ho:50000, hoNote:"Bank Cheque #49281", other:0, otherNote:"", vouchers:{ h28:[{ id:"v1", vr:"VR-10", note:"Paint Material", amount:20000, scan:null }] } },
+          { id:"s11", year:2026, month:0, date:"2026-01-30", serial:11, manual:false, opening:88990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
         ]
       };
     }
@@ -591,7 +640,12 @@
     function loadDb() {
       try {
         const d = JSON.parse(localStorage.getItem(KEY));
-        return d && Array.isArray(d.sheets) && Array.isArray(d.heads) ? d : seed();
+        if (d && Array.isArray(d.sheets) && Array.isArray(d.heads)) {
+          if (!d.cfg.address) d.cfg.address = "Plot No: 59 & 60, Mongla EPZ, Mongla, Bagerhat";
+          if (!Array.isArray(d.cfg.signatures)) d.cfg.signatures = ["Manager", "Managing Director", "Chairman"];
+          return d;
+        }
+        return seed();
       } catch { return seed(); }
     }
 
@@ -600,7 +654,7 @@
         localStorage.setItem(KEY, JSON.stringify(db));
         if (msg) toast(msg, "ok");
       } catch {
-        toast("LocalStorage full (scanned files too large). Export JSON or use smaller scans.", "err");
+        toast("LocalStorage is full. Export JSON backup.", "err");
       }
     }
 
@@ -608,6 +662,7 @@
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.className = `toast show ${type}`;
+      setTimeout(() => { if (el.textContent === msg) el.className = "toast"; }, 4000);
     }
 
     const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
@@ -699,16 +754,34 @@
     function pickSheet(id) {
       curSheetId = id;
       const s = db.sheets.find(x => x.id === id);
-      if (s) { document.getElementById("yearSel").value = s.year; document.getElementById("monthSel").value = s.month; }
+      if (s) { 
+        document.getElementById("yearSel").value = s.year; 
+        document.getElementById("monthSel").value = s.month; 
+      }
       render();
     }
 
     function setView(v) {
       view = v;
-      ["daily","scroll","summary"].forEach(k => {
-        document.getElementById("tab" + k[0].toUpperCase() + k.slice(1)).className = "btn" + (view === k ? " blue" : "");
+      ["daily","scroll","summary","yearly"].forEach(k => {
+        const btn = document.getElementById("tab" + k[0].toUpperCase() + k.slice(1));
+        if (btn) btn.className = "btn" + (view === k ? " blue" : "");
       });
       render();
+    }
+
+    function printDoc(type) {
+      if (type === 'current') {
+        if (view === 'scroll') setView('daily');
+        window.print();
+      } else {
+        const prev = view;
+        setView('scroll');
+        setTimeout(() => {
+          window.print();
+          if (prev !== 'scroll') setView(prev);
+        }, 200);
+      }
     }
 
     function addSheet() {
@@ -766,28 +839,33 @@
       render();
     }
 
+    function renderSignatures() {
+      const sigs = db.cfg.signatures && db.cfg.signatures.length ? db.cfg.signatures : ["Manager", "Managing Director", "Chairman"];
+      return `<div class="signatures">${sigs.map(s => `<div class="sig-box">${esc(s.trim())}</div>`).join("")}</div>`;
+    }
+
     function renderSheet(s) {
       const t = totals(s);
       const activeHeads = db.heads.filter(h => h.active || (s.vouchers?.[h.id]?.length));
-      const totalRows = Math.max(activeHeads.length + 4, 34);
+      const totalRows = Math.max(activeHeads.length + 4, 30);
       let lastSec = "";
       const rows = [];
 
       for (let i = 0; i < totalRows; i++) {
         const h = activeHeads[i];
-        let rTxt = "", rAmt = "";
+        let rTxt = "&nbsp;", rAmt = "&nbsp;";
         if (i === 0) { rTxt = `<span class="head-link" onclick="openReceipts('${s.id}')">Opening Balance</span>`; rAmt = money(s.opening); }
         else if (i === 2) { rTxt = `<span class="head-link" onclick="openReceipts('${s.id}')">Recvd from H/O</span>`; rAmt = s.ho ? money(s.ho) : ""; }
         else if (i === 3) { rTxt = `On ${esc(s.hoNote || ".........")}`; }
         else if (i === 6) { rTxt = `<span class="head-link" onclick="openReceipts('${s.id}')">Recvd from Others</span>`; rAmt = s.other ? money(s.other) : ""; }
         else if (i === 7) { rTxt = `On ${esc(s.otherNote || ".........")}`; }
 
-        let pTxt = "", vr = "", pAmt = "";
+        let pTxt = "&nbsp;", vr = "&nbsp;", pAmt = "&nbsp;";
         if (h) {
           if (h.sec && h.sec !== lastSec) {
             lastSec = h.sec;
             rows.push(`<tr class="sec-row"><td>${rTxt}</td><td class="num">${rAmt}</td><td colspan="3">${esc(h.sec)}</td></tr>`);
-            rTxt = ""; rAmt = "";
+            rTxt = "&nbsp;"; rAmt = "&nbsp;";
           }
           const list = s.vouchers?.[h.id] || [];
           const scans = list.filter(x => x.scan).length;
@@ -800,36 +878,35 @@
 
       return `
         <section id="sheet-${s.id}" class="sheet">
-          <div class="sheet-top">
-            <div class="sheet-company">${esc(db.cfg.company)}</div>
-            <div class="sheet-subtitle">Daily sheet of Receipt & Payment during Construction as on ${esc(fmtDate(s.date))}</div>
+          <div>
+            <div class="sheet-top">
+              <div class="sheet-company">${esc(db.cfg.company)}</div>
+              <div class="sheet-factory">${esc(db.cfg.address || "")}</div>
+              <div class="sheet-subtitle">Daily sheet of Receipt & Payment during Construction as on ${esc(fmtDate(s.date))}</div>
+            </div>
+            <div class="sheet-meta">
+              <div>Month: ${MONTHS[s.month]} ${s.year} ${db.closedYears.includes(s.year) ? "(CLOSED)" : ""}</div>
+              <div>Sheet No. <span class="click-edit" onclick="editSerial('${s.id}')">${s.serial}</span></div>
+            </div>
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th style="width:22%">Received</th>
+                  <th style="width:13%">Amount (Taka)</th>
+                  <th style="width:39%">Payment</th>
+                  <th style="width:11%">Vr. No.</th>
+                  <th style="width:15%">Amount (Taka)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.join("")}
+                <tr class="sum-row"><td>&nbsp;</td><td class="num"></td><td>TOTAL COSTS</td><td></td><td class="num">${money(t.costs)}</td></tr>
+                <tr class="sum-row"><td>&nbsp;</td><td class="num"></td><td>CASH IN HAND</td><td></td><td class="num ${t.cash<0?"neg":""}">${money(t.cash)}</td></tr>
+                <tr class="final-row"><td>&nbsp;</td><td class="num">${money(t.received)}</td><td></td><td></td><td class="num">${money(t.costs + t.cash)}</td></tr>
+              </tbody>
+            </table>
           </div>
-          <div class="sheet-meta">
-            <div>Month: ${MONTHS[s.month]} ${s.year} ${db.closedYears.includes(s.year) ? "(CLOSED)" : ""}</div>
-            <div>Sheet No. <span class="click-edit" onclick="editSerial('${s.id}')">${s.serial}</span></div>
-          </div>
-          <table class="ledger">
-            <thead>
-              <tr>
-                <th style="width:22%">Received</th>
-                <th style="width:13%">Amount (Taka)</th>
-                <th style="width:39%">Payment</th>
-                <th style="width:11%">Vr. No.</th>
-                <th style="width:15%">Amount (Taka)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows.join("")}
-              <tr class="sum-row"><td></td><td class="num"></td><td>TOTAL COSTS</td><td></td><td class="num">${money(t.costs)}</td></tr>
-              <tr class="sum-row"><td></td><td class="num"></td><td>CASH IN HAND</td><td></td><td class="num ${t.cash<0?"neg":""}">${money(t.cash)}</td></tr>
-              <tr class="final-row"><td></td><td class="num">${money(t.received)}</td><td></td><td></td><td class="num">${money(t.costs + t.cash)}</td></tr>
-            </tbody>
-          </table>
-          <div class="signatures">
-            <div class="sig-box">Manager</div>
-            <div class="sig-box">Managing Director</div>
-            <div class="sig-box">Chairman</div>
-          </div>
+          ${renderSignatures()}
         </section>
       `;
     }
@@ -842,42 +919,185 @@
       const last = list[list.length - 1]?.serial ?? "-";
       const openBal = list[0]?.opening ?? 0;
       const closeBal = list.length ? totals(list[list.length - 1]).cash : 0;
-      let ho = 0, other = 0, costs = 0;
+      
+      let totHo = 0, totOther = 0, totCosts = 0;
+      const receiptLog = [];
       const hMap = {};
       db.heads.forEach(h => hMap[h.id] = 0);
+
       list.forEach(s => {
         const t = totals(s);
-        ho += Number(s.ho)||0; other += Number(s.other)||0; costs += t.costs;
+        if (s.ho) {
+          totHo += Number(s.ho);
+          receiptLog.push({ date: s.date, serial: s.serial, source: "Head Office (H/O)", note: s.hoNote || "-", amount: Number(s.ho) });
+        }
+        if (s.other) {
+          totOther += Number(s.other);
+          receiptLog.push({ date: s.date, serial: s.serial, source: "Others", note: s.otherNote || "-", amount: Number(s.other) });
+        }
+        totCosts += t.costs;
         db.heads.forEach(h => hMap[h.id] += t.headSum[h.id] || 0);
       });
+
+      const totalReceivedMonth = openBal + totHo + totOther;
+
+      const rLogHtml = receiptLog.length ? receiptLog.map(r => `
+        <tr>
+          <td style="text-align:center;">${esc(r.date)} (Sheet #${r.serial})</td>
+          <td>${esc(r.source)}</td>
+          <td>${esc(r.note)}</td>
+          <td class="num">${money(r.amount)}</td>
+        </tr>
+      `).join("") : `<tr><td colspan="4" style="text-align:center;color:#64748b;">No external receipt in this month.</td></tr>`;
+
       const hRows = db.heads.filter(h => h.active || hMap[h.id] > 0)
         .map(h => `<tr><td colspan="3">${esc(h.name)}</td><td colspan="2" class="num">${money(hMap[h.id])}</td></tr>`).join("");
+
       return `
         <section class="sheet">
-          <div class="sheet-top">
-            <div class="sheet-company">${esc(db.cfg.company)}</div>
-            <div class="sheet-subtitle">Monthly Summary (Top Sheet) — ${MONTHS[m]} ${y}</div>
+          <div>
+            <div class="sheet-top">
+              <div class="sheet-company">${esc(db.cfg.company)}</div>
+              <div class="sheet-factory">${esc(db.cfg.address || "")}</div>
+              <div class="sheet-subtitle">Monthly Summary (Top Sheet) — ${MONTHS[m]} ${y}</div>
+            </div>
+            <div class="sheet-meta">
+              <div>Total Daily Sheets: ${list.length}</div>
+              <div>Serial Range: Sheet No. ${first} to ${last}</div>
+            </div>
+
+            <!-- Receipt Breakdown Table -->
+            <div style="font-weight:700;margin:6px 0 3px;">1. Receipts & Inflow Summary</div>
+            <table class="ledger" style="margin-bottom:12px;">
+              <thead>
+                <tr>
+                  <th style="width:25%">Date & Sheet</th>
+                  <th style="width:25%">Received Source</th>
+                  <th style="width:30%">Particulars / Mode / Note</th>
+                  <th style="width:20%">Amount (Taka)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align:center;">${list[0] ? list[0].date : "-"}</td>
+                  <td><strong>Opening Balance</strong></td>
+                  <td>Carried forward from previous month</td>
+                  <td class="num"><strong>${money(openBal)}</strong></td>
+                </tr>
+                ${rLogHtml}
+                <tr class="sum-row">
+                  <td colspan="3">Total Received from H/O</td>
+                  <td class="num">${money(totHo)}</td>
+                </tr>
+                <tr class="sum-row">
+                  <td colspan="3">Total Received from Others</td>
+                  <td class="num">${money(totOther)}</td>
+                </tr>
+                <tr class="final-row">
+                  <td colspan="3">TOTAL FUNDS AVAILABLE (Opening + Inflows)</td>
+                  <td class="num">${money(totalReceivedMonth)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Expenditure Breakdown Table -->
+            <div style="font-weight:700;margin:6px 0 3px;">2. Payment & Costs Summary</div>
+            <table class="ledger">
+              <thead><tr><th colspan="3">Expenditure Head</th><th colspan="2">Amount (Taka)</th></tr></thead>
+              <tbody>
+                ${hRows}
+                <tr class="sum-row"><td colspan="3">TOTAL COSTS FOR THE MONTH</td><td colspan="2" class="num">${money(totCosts)}</td></tr>
+                <tr class="final-row"><td colspan="3">CLOSING CASH IN HAND (${MONTHS[m]} End)</td><td colspan="2" class="num ${closeBal<0?"neg":""}">${money(closeBal)}</td></tr>
+              </tbody>
+            </table>
           </div>
-          <div class="sheet-meta">
-            <div>Total Sheets: ${list.length}</div>
-            <div>Serial Range: Sheet No. ${first} to ${last}</div>
+          ${renderSignatures()}
+        </section>
+      `;
+    }
+
+    function renderYearly() {
+      const y = Number(document.getElementById("yearSel").value);
+      const allYearSheets = db.sheets.filter(s => s.year === y).sort((a,b) => a.date.localeCompare(b.date) || a.serial - b.serial);
+
+      let grandHo = 0, grandOther = 0, grandCosts = 0;
+      const initialOpen = allYearSheets[0]?.opening ?? 0;
+      const finalClose = allYearSheets.length ? totals(allYearSheets[allYearSheets.length - 1]).cash : 0;
+
+      const mRows = MONTHS.map((mName, mIdx) => {
+        const mSheets = allYearSheets.filter(s => s.month === mIdx);
+        if (!mSheets.length) {
+          return `<tr>
+            <td style="font-weight:600;">${mName}</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+          </tr>`;
+        }
+        const mOpen = mSheets[0].opening;
+        let mHo = 0, mOther = 0, mCosts = 0;
+        mSheets.forEach(s => {
+          mHo += Number(s.ho)||0;
+          mOther += Number(s.other)||0;
+          mCosts += totals(s).costs;
+        });
+        const mRecvd = mHo + mOther;
+        const mClose = totals(mSheets[mSheets.length - 1]).cash;
+        grandHo += mHo; grandOther += mOther; grandCosts += mCosts;
+
+        return `<tr>
+          <td style="font-weight:600;">${mName}</td>
+          <td class="num">${money(mOpen)}</td>
+          <td class="num">${money(mRecvd)}</td>
+          <td class="num">${money(mOpen + mRecvd)}</td>
+          <td class="num">${money(mCosts)}</td>
+          <td class="num ${mClose<0?"neg":""}">${money(mClose)}</td>
+        </tr>`;
+      }).join("");
+
+      return `
+        <section class="sheet">
+          <div>
+            <div class="sheet-top">
+              <div class="sheet-company">${esc(db.cfg.company)}</div>
+              <div class="sheet-factory">${esc(db.cfg.address || "")}</div>
+              <div class="sheet-subtitle">Annual Receipt & Payment Statement (Yearly Top Sheet) — ${y}</div>
+            </div>
+            <div class="sheet-meta">
+              <div>Financial Year: ${y} ${db.closedYears.includes(y) ? "(CLOSED)" : ""}</div>
+              <div>Generated: ${new Date().toLocaleDateString("en-US")}</div>
+            </div>
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th style="width:18%">Month</th>
+                  <th style="width:16%">Opening Balance</th>
+                  <th style="width:16%">Receipts (H/O+Others)</th>
+                  <th style="width:17%">Total Available</th>
+                  <th style="width:16%">Total Costs</th>
+                  <th style="width:17%">Closing Cash</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${mRows}
+                <tr class="sum-row">
+                  <td>TOTAL FOR YEAR</td>
+                  <td class="num">${money(initialOpen)}</td>
+                  <td class="num">${money(grandHo + grandOther)}</td>
+                  <td class="num">${money(initialOpen + grandHo + grandOther)}</td>
+                  <td class="num">${money(grandCosts)}</td>
+                  <td class="num">${money(finalClose)}</td>
+                </tr>
+                <tr class="final-row">
+                  <td colspan="4">NET ANNUAL CASH CLOSING BALANCE</td>
+                  <td colspan="2" class="num ${finalClose<0?"neg":""}">${money(finalClose)}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-          <table class="ledger">
-            <thead><tr><th colspan="3">Head / Particulars</th><th colspan="2">Amount (Taka)</th></tr></thead>
-            <tbody>
-              <tr><td colspan="3">Opening Balance</td><td colspan="2" class="num">${money(openBal)}</td></tr>
-              <tr><td colspan="3">Recvd from H/O</td><td colspan="2" class="num">${money(ho)}</td></tr>
-              <tr><td colspan="3">Recvd from Others</td><td colspan="2" class="num">${money(other)}</td></tr>
-              ${hRows}
-              <tr class="sum-row"><td colspan="3">TOTAL COSTS</td><td colspan="2" class="num">${money(costs)}</td></tr>
-              <tr class="final-row"><td colspan="3">CLOSING CASH IN HAND</td><td colspan="2" class="num">${money(closeBal)}</td></tr>
-            </tbody>
-          </table>
-          <div class="signatures">
-            <div class="sig-box">Manager</div>
-            <div class="sig-box">Managing Director</div>
-            <div class="sig-box">Chairman</div>
-          </div>
+          ${renderSignatures()}
         </section>
       `;
     }
@@ -891,16 +1111,17 @@
 
       const wrap = document.getElementById("wrap");
       if (view === "summary") { wrap.innerHTML = renderSummary(); return; }
+      if (view === "yearly") { wrap.innerHTML = renderYearly(); return; }
       if (view === "scroll") {
         const jumps = list.map(s => `<button class="jump-chip" onclick="document.getElementById('sheet-${s.id}')?.scrollIntoView({behavior:'smooth'})">#${s.serial}</button>`).join("");
-        wrap.innerHTML = `<div class="scroll-jump"><strong>Scroll Jump (${list.length}):</strong> ${jumps || "None"}</div>` + list.map(renderSheet).join("");
+        wrap.innerHTML = `<div class="scroll-jump no-print"><strong>Scroll Jump (${list.length}):</strong> ${jumps || "None"}</div>` + list.map(renderSheet).join("");
         return;
       }
       const cur = list.find(s => s.id === curSheetId) || list[0];
       wrap.innerHTML = cur ? renderSheet(cur) : `<div class="sheet">No sheet found.</div>`;
     }
 
-    /* Vouchers & Scanned File Attachment */
+    /* Vouchers & Scans */
     function openVouchers(sheetId, headId) {
       curSheetId = sheetId; editHeadId = headId;
       const s = db.sheets.find(x => x.id === sheetId);
@@ -1030,9 +1251,11 @@
     function addHeadDraft() { if (!needOfficer()) return; hDraft.push({ id:"h_"+Date.now(), sec:"", name:"New Head", active:true }); renderHDraft(); }
     function saveHeadsDraft() { if (!needOfficer()) return; db.heads = hDraft.filter(h=>h.name.trim()); saveDb("Heads saved."); closeModals(); render(); }
 
-    /* Settings & D1 */
+    /* Settings & Signatures */
     function openSettings() {
       document.getElementById("cfgCompany").value = db.cfg.company;
+      document.getElementById("cfgAddress").value = db.cfg.address || "";
+      document.getElementById("cfgSignatures").value = (db.cfg.signatures || []).join(", ");
       document.getElementById("cfgPin").value = db.cfg.pin;
       document.getElementById("cfgApi").value = db.cfg.api || "";
       document.getElementById("settingsModal").classList.add("open");
@@ -1040,10 +1263,17 @@
     function saveSettings() {
       if (!needOfficer()) return;
       db.cfg.company = document.getElementById("cfgCompany").value.trim() || db.cfg.company;
+      db.cfg.address = document.getElementById("cfgAddress").value.trim();
       db.cfg.pin = document.getElementById("cfgPin").value.trim() || db.cfg.pin;
       db.cfg.api = document.getElementById("cfgApi").value.trim();
+      
+      const sigRaw = document.getElementById("cfgSignatures").value;
+      db.cfg.signatures = sigRaw.split(",").map(x => x.trim()).filter(Boolean);
+      if (!db.cfg.signatures.length) db.cfg.signatures = ["Manager", "Managing Director", "Chairman"];
+
       saveDb("Settings saved."); closeModals(); render();
     }
+
     function exportJson() {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));
