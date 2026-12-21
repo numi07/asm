@@ -19,7 +19,11 @@
       --err: #b91c1c;
     }
 
-    * { box-sizing: border-box; }
+    * { 
+      box-sizing: border-box; 
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
     body {
       margin: 0;
       background: var(--bg);
@@ -78,6 +82,11 @@
     .btn.green { background: var(--ok); color: #fff; border-color: var(--ok); }
     .btn.red { background: var(--err); color: #fff; border-color: var(--err); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Officer-only hidden buttons */
+    .officer-btn {
+      display: none;
+    }
 
     /* Sub Navigation */
     .subbar {
@@ -268,24 +277,68 @@
     .scan-tag {
       display: inline-block;
       margin-left: 4px;
-      padding: 0 4px;
+      padding: 1px 5px;
       border-radius: 3px;
       background: #dbeafe;
       color: #1e3a8a;
       font-size: 10px;
       font-weight: 700;
+      cursor: pointer;
+    }
+    .scan-tag:hover {
+      background: #bfdbfe;
     }
     .sum-row td {
       font-weight: 700;
       background: #f8fafc;
     }
+
+    /* Distinct Cash In Hand & Balance Highlight */
+    .cash-row td {
+      font-weight: 800 !important;
+      background: #d1fae5 !important;
+      color: #065f46 !important;
+      border-top: 1.5px solid #059669 !important;
+      border-bottom: 1.5px solid #059669 !important;
+    }
+    .cash-row td.num {
+      background: #a7f3d0 !important;
+      color: #064e3b !important;
+      font-size: 12px !important;
+      letter-spacing: 0.2px;
+    }
+    .cash-row .bal-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: #059669;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      vertical-align: middle;
+    }
+    .cash-row.neg td {
+      background: #fee2e2 !important;
+      color: #991b1b !important;
+      border-top: 1.5px solid #dc2626 !important;
+      border-bottom: 1.5px solid #dc2626 !important;
+    }
+    .cash-row.neg td.num {
+      background: #fecaca !important;
+      color: #7f1d1d !important;
+    }
+    .cash-row.neg .bal-badge {
+      background: #dc2626;
+    }
+
     .final-row td {
       font-weight: 700;
       border-top: 2px solid #000;
       border-bottom: 3px double #000;
       background: #eef2ff;
     }
-    .neg { color: var(--err); font-weight: 700; }
 
     /* Signatures Footer */
     .signatures {
@@ -369,7 +422,7 @@
       border-radius: 4px;
     }
 
-    /* Lightbox */
+    /* Lightbox Viewer (Single & All-in-One Gallery) */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -385,18 +438,53 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(0,0,0,0.55);
+      background: rgba(0,0,0,0.65);
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .lightbox-body {
       flex: 1;
-      overflow: auto;
+      overflow-y: auto;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 14px;
+      padding: 16px;
+      gap: 20px;
     }
-    .lightbox-body img { max-width: 100%; background: #fff; transition: transform 0.15s; }
-    .lightbox-body iframe { width: 92vw; height: 82vh; border: 0; background: #fff; }
+    .lb-card {
+      background: #1e293b;
+      padding: 10px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: 95%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .lb-card img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 4px;
+      background: #fff;
+      transition: transform 0.15s;
+    }
+    .lb-card iframe {
+      width: 90vw;
+      height: 80vh;
+      border: 0;
+      background: #fff;
+      border-radius: 4px;
+    }
+    .lb-card-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
 
     /* A4 Print Margins */
     @page { 
@@ -445,11 +533,11 @@
     </div>
     <div class="topbar-actions">
       <button id="loginBtn" class="btn dark" onclick="toggleLogin()">Officer Login</button>
-      <button id="newSheetBtn" class="btn green" onclick="addSheet()">+ New Sheet</button>
+      <button id="newSheetBtn" class="btn green officer-btn" onclick="addSheet()">+ New Sheet</button>
       <button class="btn blue" onclick="printDoc('current')">Print / PDF (Current)</button>
       <button class="btn" onclick="printDoc('all')">Print / PDF (All Sheets)</button>
-      <button class="btn dark" onclick="openHeads()">Heads</button>
-      <button class="btn dark" onclick="openSettings()">Settings / D1</button>
+      <button id="headsBtn" class="btn dark officer-btn" onclick="openHeads()">Heads</button>
+      <button id="settingsBtn" class="btn dark officer-btn" onclick="openSettings()">Settings / D1</button>
     </div>
   </header>
 
@@ -458,7 +546,7 @@
       <label>Year <select id="yearSel" onchange="onFilter()"></select></label>
       <label>Month <select id="monthSel" onchange="onFilter()"></select></label>
       <label>Sheet <select id="sheetSel" onchange="pickSheet(this.value)"></select></label>
-      <button id="closeYearBtn" class="btn" onclick="closeYear()">Close Year</button>
+      <button id="closeYearBtn" class="btn officer-btn" onclick="closeYear()">Close Year</button>
     </div>
     <div class="subbar-group">
       <button id="tabDaily" class="btn blue" onclick="setView('daily')">Daily Sheet</button>
@@ -472,7 +560,7 @@
   <div id="toast" class="toast"></div>
   <main id="wrap" class="wrap"></main>
 
-  <!-- Top Sheet Attachments Modal (Multiple Photos/PDFs) -->
+  <!-- Top Sheet Attachments Modal -->
   <div id="topAttachModal" class="modal-bg">
     <div class="modal">
       <div class="modal-hd">
@@ -584,14 +672,20 @@
     </div>
   </div>
 
-  <!-- Lightbox -->
+  <!-- Multi-Mode Lightbox (Single & All-in-One View) -->
   <div id="lightbox" class="lightbox">
     <div class="lightbox-bar">
       <span id="lbTitle">Document Preview</span>
-      <div style="display:flex;gap:6px;">
+      <div id="lbControls" style="display:flex;gap:6px;align-items:center;">
+        <div id="lbSingleNav" style="display:flex;gap:5px;align-items:center;">
+          <button class="btn" onclick="navLb(-1)">◀ Prev</button>
+          <span id="lbCounter" style="font-size:12px;font-weight:700;"></span>
+          <button class="btn" onclick="navLb(1)">Next ▶</button>
+        </div>
+        <button id="lbToggleModeBtn" class="btn blue" onclick="toggleLbMode()">Show All Together</button>
         <button class="btn" onclick="zoomLb(0.2)">+</button>
         <button class="btn" onclick="zoomLb(-0.2)">-</button>
-        <a id="lbDl" class="btn blue" download="document">Download</a>
+        <a id="lbDl" class="btn" download="document">Download</a>
         <button class="btn red" onclick="closeLb()">Close</button>
       </div>
     </div>
@@ -662,6 +756,11 @@
     let vDraft = [];
     let hDraft = [];
     let lbScale = 1;
+
+    /* Lightbox Multi-Scan State */
+    let lbItems = []; // [{ name, type, dataUrl, label }]
+    let lbIndex = 0;
+    let lbMode = "single"; // "single" or "all"
 
     function loadDb() {
       try {
@@ -755,15 +854,20 @@
       } else toast("Invalid PIN.", "err");
     }
 
+    /* Hide officer-only elements totally for viewers */
     function syncAuth() {
       const b = document.getElementById("roleBadge");
       b.textContent = officer ? "Officer" : "Viewer";
       b.className = officer ? "badge officer" : "badge";
       document.getElementById("loginBtn").textContent = officer ? "Logout" : "Officer Login";
-      document.getElementById("newSheetBtn").disabled = !officer;
-      document.getElementById("closeYearBtn").disabled = !officer;
-      const upLbl = document.getElementById("topUploadLabel");
-      if (upLbl) upLbl.style.display = officer ? "inline-block" : "none";
+
+      const officerButtons = document.querySelectorAll(".officer-btn");
+      officerButtons.forEach(btn => {
+        btn.style.display = officer ? "inline-block" : "none";
+      });
+
+      const topUpLbl = document.getElementById("topUploadLabel");
+      if (topUpLbl) topUpLbl.style.display = officer ? "inline-block" : "none";
     }
 
     function closeModals() {
@@ -863,7 +967,7 @@
     }
 
     function editSerial(id) {
-      if (!needOfficer()) return;
+      if (!officer) return;
       const s = db.sheets.find(x => x.id === id);
       if (!s) return;
       const val = prompt("Sheet No. (blank = auto):", s.serial);
@@ -909,7 +1013,7 @@
           }
           const list = s.vouchers?.[h.id] || [];
           const scans = list.filter(x => x.scan).length;
-          pTxt = `<span class="head-link" onclick="openVouchers('${s.id}','${h.id}')">${esc(h.name)}${scans ? `<span class="scan-tag">📎 ${scans}</span>` : ""}</span>`;
+          pTxt = `<span class="head-link" onclick="openVouchers('${s.id}','${h.id}')">${esc(h.name)}</span>${scans ? `<span class="scan-tag" onclick="event.stopPropagation();openHeadScansDirect('${s.id}','${h.id}')" title="Click to view all scans">📎 ${scans}</span>` : ""}`;
           vr = esc(t.vrText[h.id] || "");
           pAmt = t.headSum[h.id] ? money(t.headSum[h.id]) : "";
         }
@@ -926,7 +1030,7 @@
             </div>
             <div class="sheet-meta">
               <div>Month: ${MONTHS[s.month]} ${s.year} ${db.closedYears.includes(s.year) ? "(CLOSED)" : ""}</div>
-              <div>Sheet No. <span class="click-edit" onclick="editSerial('${s.id}')">${s.serial}</span></div>
+              <div>Sheet No. <span class="${officer ? 'click-edit' : ''}" onclick="editSerial('${s.id}')">${s.serial}</span></div>
             </div>
             <table class="ledger">
               <thead>
@@ -941,7 +1045,19 @@
               <tbody>
                 ${rows.join("")}
                 <tr class="sum-row"><td>&nbsp;</td><td class="num"></td><td>TOTAL COSTS</td><td></td><td class="num">${money(t.costs)}</td></tr>
-                <tr class="sum-row"><td>&nbsp;</td><td class="num"></td><td>CASH IN HAND</td><td></td><td class="num ${t.cash<0?"neg":""}">${money(t.cash)}</td></tr>
+                
+                <!-- CASH IN HAND - Distinct Balance Highlight -->
+                <tr class="cash-row ${t.cash < 0 ? 'neg' : ''}">
+                  <td>&nbsp;</td>
+                  <td class="num"></td>
+                  <td>
+                    <strong>CASH IN HAND</strong>
+                    <span class="bal-badge">${t.cash >= 0 ? "AVAILABLE BALANCE" : "DEFICIT"}</span>
+                  </td>
+                  <td></td>
+                  <td class="num">${money(t.cash)}</td>
+                </tr>
+
                 <tr class="final-row"><td>&nbsp;</td><td class="num">${money(t.received)}</td><td></td><td></td><td class="num">${money(t.costs + t.cash)}</td></tr>
               </tbody>
             </table>
@@ -1059,13 +1175,20 @@
             </table>
 
             <!-- Expenditure Breakdown Table -->
-            <div style="font-weight:700;margin:6px 0 3px;">2. Payment & Costs Summary</div>
             <table class="ledger">
               <thead><tr><th colspan="3">Expenditure Head</th><th colspan="2">Amount (Taka)</th></tr></thead>
               <tbody>
                 ${hRows}
                 <tr class="sum-row"><td colspan="3">TOTAL COSTS FOR THE MONTH</td><td colspan="2" class="num">${money(totCosts)}</td></tr>
-                <tr class="final-row"><td colspan="3">CLOSING CASH IN HAND (${MONTHS[m]} End)</td><td colspan="2" class="num ${closeBal<0?"neg":""}">${money(closeBal)}</td></tr>
+                
+                <!-- CASH IN HAND - Distinct Balance Highlight -->
+                <tr class="cash-row ${closeBal < 0 ? 'neg' : ''}">
+                  <td colspan="3">
+                    <strong>CLOSING CASH IN HAND (${MONTHS[m]} End)</strong>
+                    <span class="bal-badge">${closeBal >= 0 ? "AVAILABLE BALANCE" : "DEFICIT"}</span>
+                  </td>
+                  <td colspan="2" class="num">${money(closeBal)}</td>
+                </tr>
               </tbody>
             </table>
 
@@ -1073,9 +1196,12 @@
             <div class="no-print" style="margin-top:12px; padding:7px 10px; background:#f8fafc; border:1px dashed #64748b; border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
               <div>
                 <strong>📎 Top Sheet Attachments (${topAtts.length}):</strong>
-                ${topAtts.length ? topAtts.map(a => `<span class="scan-tag" style="cursor:pointer;" onclick="viewScanFile('${esc(a.name)}','${a.type}','${a.dataUrl}')">${esc(a.name)}</span>`).join(" ") : `<span style="color:#64748b;font-size:11px;">No documents attached.</span>`}
+                ${topAtts.length ? topAtts.map((a, i) => `<span class="scan-tag" onclick="openMultiViewer(getTopAttachments(), ${i}, 'single')">${esc(a.name)}</span>`).join(" ") : `<span style="color:#64748b;font-size:11px;">No documents attached.</span>`}
               </div>
-              <button class="btn blue" onclick="openTopAttachModal()">${officer ? "+ Add / Manage Files" : "View Files"} (${topAtts.length})</button>
+              <div style="display:flex;gap:6px;">
+                ${topAtts.length > 1 ? `<button class="btn blue" onclick="openMultiViewer(getTopAttachments(), 0, 'all')">👁️ View All Together</button>` : ""}
+                <button class="btn" onclick="openTopAttachModal()">${officer ? "+ Add / Manage Files" : "View Files"} (${topAtts.length})</button>
+              </div>
             </div>
 
             <!-- Print list of attachments (clean footnote) -->
@@ -1110,7 +1236,13 @@
         return;
       }
 
-      body.innerHTML = list.map((item, idx) => `
+      body.innerHTML = `
+        ${list.length > 1 ? `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+            <button class="btn blue" onclick="openMultiViewer(getTopAttachments(), 0, 'all')">👁️ View All Together (${list.length})</button>
+          </div>
+        ` : ""}
+      ` + list.map((item, idx) => `
         <div class="v-card" style="grid-template-columns: 1fr auto; align-items:center;">
           <div style="display:flex; flex-direction:column; gap:2px; overflow:hidden;">
             <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -1119,7 +1251,7 @@
             <div style="font-size:11px; color:#64748b;">${item.type === 'application/pdf' ? 'PDF Document' : 'Image File'}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-            <button class="btn" onclick="viewScanFile('${esc(item.name)}','${item.type}','${item.dataUrl}')">View</button>
+            <button class="btn" onclick="openMultiViewer(getTopAttachments(), ${idx}, 'single')">View</button>
             ${officer ? `
               <label class="btn" style="cursor:pointer;">
                 Re-upload
@@ -1246,7 +1378,7 @@
           <td class="num">${money(mRecvd)}</td>
           <td class="num">${money(mOpen + mRecvd)}</td>
           <td class="num">${money(mCosts)}</td>
-          <td class="num ${mClose<0?"neg":""}">${money(mClose)}</td>
+          <td class="num" style="background:#eefdf6;font-weight:700;">${money(mClose)}</td>
         </tr>`;
       }).join("");
 
@@ -1283,9 +1415,12 @@
                   <td class="num">${money(grandCosts)}</td>
                   <td class="num">${money(finalClose)}</td>
                 </tr>
-                <tr class="final-row">
-                  <td colspan="4">NET ANNUAL CASH CLOSING BALANCE</td>
-                  <td colspan="2" class="num ${finalClose<0?"neg":""}">${money(finalClose)}</td>
+                <tr class="cash-row ${finalClose < 0 ? 'neg' : ''}">
+                  <td colspan="4">
+                    <strong>NET ANNUAL CASH CLOSING BALANCE</strong>
+                    <span class="bal-badge">${finalClose >= 0 ? "YEAR END BALANCE" : "DEFICIT"}</span>
+                  </td>
+                  <td colspan="2" class="num">${money(finalClose)}</td>
                 </tr>
               </tbody>
             </table>
@@ -1314,17 +1449,119 @@
       wrap.innerHTML = cur ? renderSheet(cur) : `<div class="sheet">No sheet found.</div>`;
     }
 
-    /* Vouchers & Lightbox Viewer */
-    function viewScanFile(name, type, dataUrl) {
+    /* Lightbox Multi-Scan Viewer Functions */
+    function openMultiViewer(items, startIndex = 0, initialMode = "single") {
+      if (!items || !items.length) return;
+      lbItems = items.map(x => ({
+        name: x.name || "Scanned Document",
+        type: x.type || "image/jpeg",
+        dataUrl: x.dataUrl,
+        label: x.label || x.name || "Document"
+      }));
+      lbIndex = Math.max(0, Math.min(startIndex, lbItems.length - 1));
+      lbMode = initialMode;
       lbScale = 1;
-      document.getElementById("lbTitle").textContent = name || "Document Preview";
-      const dl = document.getElementById("lbDl");
-      dl.href = dataUrl;
-      dl.download = name || "document";
-      document.getElementById("lbBody").innerHTML = type === "application/pdf"
-        ? `<iframe src="${dataUrl}"></iframe>`
-        : `<img id="lbImg" src="${dataUrl}" />`;
+      renderLightbox();
       document.getElementById("lightbox").classList.add("open");
+    }
+
+    function renderLightbox() {
+      const singleNav = document.getElementById("lbSingleNav");
+      const toggleBtn = document.getElementById("lbToggleModeBtn");
+      const dlBtn = document.getElementById("lbDl");
+      const body = document.getElementById("lbBody");
+
+      if (lbItems.length > 1) {
+        toggleBtn.style.display = "inline-block";
+        toggleBtn.textContent = lbMode === "all" ? "View One by One" : "Show All Together";
+      } else {
+        toggleBtn.style.display = "none";
+        lbMode = "single";
+      }
+
+      if (lbMode === "single") {
+        singleNav.style.display = lbItems.length > 1 ? "flex" : "none";
+        document.getElementById("lbCounter").textContent = `${lbIndex + 1} / ${lbItems.length}`;
+        const cur = lbItems[lbIndex];
+        document.getElementById("lbTitle").textContent = `${cur.label} (${lbIndex + 1} of ${lbItems.length})`;
+        dlBtn.style.display = "inline-block";
+        dlBtn.href = cur.dataUrl;
+        dlBtn.download = cur.name;
+
+        body.innerHTML = `
+          <div class="lb-card">
+            <div class="lb-card-bar">
+              <span>${esc(cur.label)}</span>
+              <span>${cur.type === 'application/pdf' ? 'PDF' : 'IMAGE'}</span>
+            </div>
+            ${cur.type === 'application/pdf' 
+              ? `<iframe src="${cur.dataUrl}"></iframe>`
+              : `<img id="lbImg" src="${cur.dataUrl}" style="transform: scale(${lbScale})" />`
+            }
+          </div>
+        `;
+      } else {
+        // "all" mode - view all together stacked
+        singleNav.style.display = "none";
+        document.getElementById("lbTitle").textContent = `All Documents (${lbItems.length} Attached)`;
+        dlBtn.style.display = "none";
+
+        body.innerHTML = lbItems.map((item, i) => `
+          <div class="lb-card">
+            <div class="lb-card-bar">
+              <span>#${i + 1}. ${esc(item.label)}</span>
+              <div style="display:flex;gap:6px;">
+                <a class="btn blue" href="${item.dataUrl}" download="${item.name}">Download</a>
+              </div>
+            </div>
+            ${item.type === 'application/pdf' 
+              ? `<iframe src="${item.dataUrl}"></iframe>`
+              : `<img src="${item.dataUrl}" style="transform: scale(${lbScale})" />`
+            }
+          </div>
+        `).join("");
+      }
+    }
+
+    function navLb(dir) {
+      if (lbMode !== "single" || !lbItems.length) return;
+      lbIndex = (lbIndex + dir + lbItems.length) % lbItems.length;
+      renderLightbox();
+    }
+
+    function toggleLbMode() {
+      lbMode = lbMode === "all" ? "single" : "all";
+      renderLightbox();
+    }
+
+    function zoomLb(d) {
+      lbScale = Math.max(0.4, Math.min(3, lbScale + d));
+      document.querySelectorAll(".lb-card img").forEach(img => {
+        img.style.transform = `scale(${lbScale})`;
+      });
+    }
+
+    function closeLb() {
+      document.getElementById("lightbox").classList.remove("open");
+    }
+
+    /* Vouchers & Head Scans Direct */
+    function getHeadScanItems(sheetId, headId) {
+      const s = db.sheets.find(x => x.id === sheetId);
+      if (!s) return [];
+      const list = s.vouchers?.[headId] || [];
+      return list.filter(v => v.scan).map(v => ({
+        name: v.scan.name || `Voucher_${v.vr}`,
+        type: v.scan.type,
+        dataUrl: v.scan.dataUrl,
+        label: `${v.vr ? v.vr + ' — ' : ''}${v.note || 'Voucher Scan'}`
+      }));
+    }
+
+    function openHeadScansDirect(sheetId, headId) {
+      const scans = getHeadScanItems(sheetId, headId);
+      if (!scans.length) return toast("No scans attached to this head.", "warn");
+      openMultiViewer(scans, 0, scans.length > 1 ? "all" : "single");
     }
 
     function openVouchers(sheetId, headId) {
@@ -1342,7 +1579,21 @@
 
     function renderVDraft() {
       const dis = officer ? "" : "disabled";
-      document.getElementById("voucherBody").innerHTML = vDraft.length ? vDraft.map((v,i) => `
+      const scansAvailable = vDraft.filter(v => v.scan).map(v => ({
+        name: v.scan.name,
+        type: v.scan.type,
+        dataUrl: v.scan.dataUrl,
+        label: `${v.vr ? v.vr + ' — ' : ''}${v.note || 'Voucher Scan'}`
+      }));
+
+      const topBar = scansAvailable.length > 1 ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#eff6ff; padding:7px 10px; border-radius:4px; margin-bottom:10px; border:1px solid #bfdbfe;">
+          <span style="font-size:12px;font-weight:700;color:#1e3a8a;">📎 Attached Scans: ${scansAvailable.length}</span>
+          <button class="btn blue" onclick="viewAllDraftScans()">👁️ View All Scans Together</button>
+        </div>
+      ` : "";
+
+      document.getElementById("voucherBody").innerHTML = topBar + (vDraft.length ? vDraft.map((v,i) => `
         <div class="v-card">
           <div class="f-group"><label>Vr. No.</label><input value="${esc(v.vr)}" ${dis} onchange="vDraft[${i}].vr=this.value"/></div>
           <div class="f-group"><label>Note</label><input value="${esc(v.note)}" ${dis} onchange="vDraft[${i}].note=this.value"/></div>
@@ -1351,12 +1602,35 @@
             <label>Scanned Voucher (Img/PDF)</label>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               ${officer ? `<input type="file" accept="image/*,application/pdf" onchange="onScanPick(event,${i})"/>` : ""}
-              ${v.scan ? `<button class="btn" onclick="openLb(${i})">View Scan</button>` : ""}
+              ${v.scan ? `<button class="btn" onclick="viewSingleDraftScan(${i})">View Scan</button>` : ""}
               ${officer ? `<button class="btn red" onclick="vDraft.splice(${i},1);renderVDraft()">Del</button>` : ""}
             </div>
           </div>
         </div>
-      `).join("") : `<div style="color:#64748b;">No vouchers yet.</div>`;
+      `).join("") : `<div style="color:#64748b;">No vouchers yet.</div>`);
+    }
+
+    function viewSingleDraftScan(i) {
+      const v = vDraft[i];
+      if (!v?.scan) return;
+      const allScans = vDraft.filter(x => x.scan).map(x => ({
+        name: x.scan.name,
+        type: x.scan.type,
+        dataUrl: x.scan.dataUrl,
+        label: `${x.vr ? x.vr + ' — ' : ''}${x.note || 'Voucher Scan'}`
+      }));
+      const curIndex = allScans.findIndex(s => s.dataUrl === v.scan.dataUrl);
+      openMultiViewer(allScans, curIndex >= 0 ? curIndex : 0, "single");
+    }
+
+    function viewAllDraftScans() {
+      const allScans = vDraft.filter(x => x.scan).map(x => ({
+        name: x.scan.name,
+        type: x.scan.type,
+        dataUrl: x.scan.dataUrl,
+        label: `${x.vr ? x.vr + ' — ' : ''}${x.note || 'Voucher Scan'}`
+      }));
+      openMultiViewer(allScans, 0, "all");
     }
 
     function addVoucherRow() {
@@ -1401,15 +1675,6 @@
       render();
     }
 
-    function openLb(i) {
-      const scan = vDraft[i]?.scan;
-      if (!scan) return;
-      viewScanFile(scan.name || "Scanned Voucher", scan.type, scan.dataUrl);
-    }
-
-    function zoomLb(d) { const img = document.getElementById("lbImg"); if (!img) return; lbScale = Math.max(0.4, Math.min(3, lbScale+d)); img.style.transform = `scale(${lbScale})`; }
-    function closeLb() { document.getElementById("lightbox").classList.remove("open"); }
-
     /* Receipts */
     function openReceipts(id) {
       curSheetId = id;
@@ -1436,7 +1701,12 @@
     }
 
     /* Heads */
-    function openHeads() { hDraft = JSON.parse(JSON.stringify(db.heads)); renderHDraft(); document.getElementById("headsModal").classList.add("open"); }
+    function openHeads() { 
+      if (!needOfficer()) return;
+      hDraft = JSON.parse(JSON.stringify(db.heads)); 
+      renderHDraft(); 
+      document.getElementById("headsModal").classList.add("open"); 
+    }
     function renderHDraft() {
       const dis = officer ? "" : "disabled";
       document.getElementById("headsBody").innerHTML = hDraft.map((h,i)=>`
@@ -1452,6 +1722,7 @@
 
     /* Settings & Signatures */
     function openSettings() {
+      if (!needOfficer()) return;
       document.getElementById("cfgCompany").value = db.cfg.company;
       document.getElementById("cfgAddress").value = db.cfg.address || "";
       document.getElementById("cfgSignatures").value = (db.cfg.signatures || []).join(", ");
