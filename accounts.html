@@ -57,7 +57,7 @@
     .topbar-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-weight: 700;
     }
     .badge {
@@ -67,6 +67,14 @@
       background: rgba(255,255,255,0.16);
     }
     .badge.officer { background: #166534; }
+    .badge.cloud-sync { 
+      background: #0284c7; 
+      cursor: pointer; 
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
     .topbar-actions {
       display: flex;
       flex-wrap: wrap;
@@ -539,7 +547,6 @@
         page-break-after: auto !important; 
         break-after: auto !important; 
       }
-      /* Scale table rows down smoothly in print */
       table.ledger {
         font-size: 10px !important;
         width: 100% !important;
@@ -578,6 +585,8 @@
     <div class="topbar-left">
       <span>Daily Receipt & Payment</span>
       <span id="roleBadge" class="badge">Viewer</span>
+      <!-- Real-time Cloud Status Indicator -->
+      <span id="cloudBadge" class="badge cloud-sync" title="Click to manually refresh from Cloud" onclick="cloudPull()">Cloud: Connecting...</span>
     </div>
     <div class="topbar-actions">
       <button id="loginBtn" class="btn dark" onclick="toggleLogin()">Officer Login</button>
@@ -594,7 +603,7 @@
       <label>Year <select id="yearSel" onchange="onFilter()"></select></label>
       <label>Month <select id="monthSel" onchange="onFilter()"></select></label>
       
-      <!-- Date Selector Dropdown (Placed on the left of Sheet selector) -->
+      <!-- Date Selector Dropdown -->
       <label>Date <select id="dateSel" onchange="pickSheet(this.value)"></select></label>
       <label>Sheet <select id="sheetSel" onchange="pickSheet(this.value)"></select></label>
       
@@ -719,8 +728,9 @@
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
           <button class="btn blue" onclick="exportJson()">Export JSON Backup</button>
           <label class="btn">Import JSON <input type="file" accept="application/json" style="display:none" onchange="importJson(event)" /></label>
-          <button class="btn" onclick="syncD1()">Sync to D1</button>
-          <button class="btn red" onclick="resetSeed()">Reset Demo</button>
+          <button class="btn" onclick="cloudPull(false)">Force Pull Cloud Data</button>
+          <button class="btn" onclick="cloudPush()">Force Push to Cloud</button>
+          <button class="btn red" onclick="resetSeed()">Reset Clean Sheet</button>
         </div>
       </div>
       <div class="modal-ft">
@@ -798,7 +808,12 @@
       return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
+    /* Clean initial state with ZERO demo money */
     function seed() {
+      const now = new Date();
+      const today = now.toISOString().slice(0, 10);
+      const y = now.getFullYear();
+      const m = now.getMonth();
       return {
         cfg: { 
           company: "ASM Packall Export Industry Ltd.",
@@ -811,9 +826,7 @@
         heads: JSON.parse(JSON.stringify(HEADS)),
         topAttachments: {},
         sheets: [
-          { id:"s9", year:2026, month:0, date:"2026-01-28", serial:9, manual:false, manualOpening:true, opening:58990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} },
-          { id:"s10", year:2026, month:0, date:"2026-01-29", serial:10, manual:false, manualOpening:false, opening:58990, ho:50000, hoNote:"Bank Cheque #49281", other:0, otherNote:"", vouchers:{ h28:[{ id:"v1", vr:"VR-10", note:"Paint Material", amount:20000, scan:null }] } },
-          { id:"s11", year:2026, month:0, date:"2026-01-30", serial:11, manual:false, manualOpening:false, opening:88990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
+          { id:"s1", year: y, month: m, date: today, serial: 1, manual: false, manualOpening: false, opening: 0, ho: 0, hoNote: "", other: 0, otherNote: "", vouchers: {} }
         ]
       };
     }
@@ -821,7 +834,7 @@
     let db = loadDb();
     let officer = false;
     let view = "daily";
-    let curSheetId = db.sheets[1]?.id || db.sheets[0]?.id;
+    let curSheetId = db.sheets[0]?.id;
     let editHeadId = null;
     let vDraft = [];
     let hDraft = [];
@@ -836,7 +849,7 @@
         const d = JSON.parse(localStorage.getItem(KEY));
         if (d && Array.isArray(d.sheets) && Array.isArray(d.heads)) {
           if (!d.cfg.address) d.cfg.address = "Plot No: 59 & 60, Mongla EPZ, Mongla, Bagerhat";
-          if (!Array.isArray(d.cfg.signatures)) d.cfg.signatures = ["Manager", "Managing Director", "Chairman"];
+          if (!Array.isArray(d.cfg.signatures)) d.cfg.signatures = ["Accounts Officer", "Manager", "Managing Director", "Chairman"];
           if (!d.topAttachments) d.topAttachments = {};
           if (!d.cfg.api || d.cfg.api.trim() === "") d.cfg.api = DEFAULT_API;
           if (!d.cfg.pinHash) d.cfg.pinHash = DEFAULT_PIN_HASH;
@@ -847,12 +860,87 @@
       } catch { return seed(); }
     }
 
+    /* Auto Save to LocalStorage and Auto Push to Cloudflare */
     function saveDb(msg = "") {
       try {
         localStorage.setItem(KEY, JSON.stringify(db));
         if (msg) toast(msg, "ok");
       } catch {
         toast("LocalStorage is full. Export JSON backup.", "err");
+      }
+      // Trigger background auto sync to Cloudflare
+      cloudPush();
+    }
+
+    function setCloudStatus(status) {
+      const el = document.getElementById("cloudBadge");
+      if (!el) return;
+      if (status === "online") {
+        el.textContent = "Cloud: Synced 🟢";
+        el.style.background = "#15803d";
+      } else if (status === "syncing") {
+        el.textContent = "Cloud: Syncing 🔄";
+        el.style.background = "#0284c7";
+      } else if (status === "error") {
+        el.textContent = "Cloud: Sync Error ❌";
+        el.style.background = "#b91c1c";
+      } else {
+        el.textContent = "Cloud: Offline ⚠️";
+        el.style.background = "#b45309";
+      }
+    }
+
+    /* Push data to Cloudflare Worker D1 */
+    async function cloudPush() {
+      const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/, "");
+      if (!base) return;
+      setCloudStatus("syncing");
+      try {
+        const res = await fetch(`${base}/api/sync`, { 
+          method: "POST", 
+          headers: { "Content-Type": "application/json" }, 
+          body: JSON.stringify(db) 
+        });
+        if (res.ok) {
+          setCloudStatus("online");
+        } else {
+          setCloudStatus("error");
+        }
+      } catch (err) {
+        setCloudStatus("error");
+        console.warn("Cloud push error:", err);
+      }
+    }
+
+    /* Pull live data from Cloudflare Worker D1 on any device load */
+    async function cloudPull(silent = false) {
+      const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/, "");
+      if (!base) return;
+      if (!silent) setCloudStatus("syncing");
+      try {
+        const res = await fetch(`${base}/api/load`, { cache: "no-store" });
+        if (res.ok) {
+          const remoteData = await res.json();
+          if (remoteData && Array.isArray(remoteData.sheets) && Array.isArray(remoteData.heads)) {
+            db = remoteData;
+            if (!db.cfg.api || db.cfg.api.trim() === "") db.cfg.api = DEFAULT_API;
+            if (!db.cfg.pinHash) db.cfg.pinHash = DEFAULT_PIN_HASH;
+            localStorage.setItem(KEY, JSON.stringify(db));
+            
+            initFilters();
+            render();
+            setCloudStatus("online");
+            if (!silent) toast("ক্লাউড থেকে সর্বশেষ ডাটা লোড হয়েছে।", "ok");
+            return;
+          }
+        } else if (res.status === 404) {
+          // If cloud has no record yet and officer is logged in, upload local
+          setCloudStatus("online");
+          if (officer) cloudPush();
+        }
+      } catch (err) {
+        console.warn("Cloud pull error:", err);
+        setCloudStatus("offline");
       }
     }
 
@@ -883,7 +971,6 @@
       return `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`;
     }
 
-    /* Parse user input date (Supports dd.mm.yyyy, dd-mm-yyyy, dd/mm/yyyy, or yyyy-mm-dd) */
     function parseDateInput(val) {
       if (!val) return null;
       const trimmed = val.trim();
@@ -919,7 +1006,7 @@
       return { received, costs, cash: received - costs, headSum, vrText };
     }
 
-    /* Accurate recalculation & zero balance reset when prior sheets are deleted */
+    /* Reset to zero balance correctly when earlier sheets are deleted */
     function recompute(year) {
       const list = db.sheets.filter(s => s.year === year).sort((a,b) => a.date.localeCompare(b.date) || a.serial - b.serial);
       let nextSerial = 1, prevCash = null;
@@ -928,12 +1015,10 @@
         nextSerial = Math.max(nextSerial, Number(s.serial) || 1) + 1;
         
         if (i === 0) {
-          // If the first sheet's opening wasn't explicitly entered by officer, it must reset to 0
           if (!s.manualOpening) {
             s.opening = 0;
           }
         } else {
-          // Subsequent sheets strictly carry forward from previous day's closing cash
           s.opening = prevCash !== null ? prevCash : 0;
         }
         prevCash = totals(s).cash;
@@ -945,7 +1030,7 @@
       return true;
     }
 
-    /* Session & Inactivity Management */
+    /* Inactivity & Session Management */
     function recordActivity() {
       if (officer) {
         localStorage.setItem("asm_officer_last_active", Date.now().toString());
@@ -982,6 +1067,11 @@
       window.addEventListener(evt, recordActivity, { passive: true });
     });
     setInterval(checkInactivity, 10000);
+
+    // Auto pull fresh cloud updates when user switches back to browser tab
+    window.addEventListener("focus", () => cloudPull(true));
+    // Auto poll cloud every 40 seconds
+    setInterval(() => cloudPull(true), 40000);
 
     function toggleLogin() {
       if (officer) { 
@@ -1128,7 +1218,6 @@
       render();
     }
 
-    /* Edit Sheet Date in DD.MM.YYYY Format */
     function editDate(id) {
       if (!needOfficer()) return;
       const s = db.sheets.find(x => x.id === id);
@@ -1158,7 +1247,6 @@
       render();
     }
 
-    /* Delete Sheet & Automatically Recompute Remaining Balances */
     function deleteCurrentSheet() {
       if (!needOfficer()) return;
       if (!curSheetId) return toast("কোনো শীট সিলেক্ট করা নেই।", "warn");
@@ -1176,7 +1264,6 @@
         ];
       }
 
-      // Recompute all years so balance forward cascades correctly
       const allYears = [...new Set([y, ...db.sheets.map(x => x.year)])];
       allYears.forEach(recompute);
 
@@ -1211,7 +1298,7 @@
     }
 
     function renderSignatures() {
-      const sigs = db.cfg.signatures && db.cfg.signatures.length ? db.cfg.signatures : ["Manager", "Managing Director", "Chairman"];
+      const sigs = db.cfg.signatures && db.cfg.signatures.length ? db.cfg.signatures : ["Accounts Officer", "Manager", "Managing Director", "Chairman"];
       return `<div class="signatures">${sigs.map(s => `<div class="sig-box">${esc(s.trim())}</div>`).join("")}</div>`;
     }
 
@@ -1921,7 +2008,7 @@
       if (!needOfficer()) return;
       const s = db.sheets.find(x => x.id === curSheetId);
       s.opening = Number(document.getElementById("rOpen").value)||0;
-      s.manualOpening = true; // Mark opening balance as explicitly set
+      s.manualOpening = true;
       s.ho = Number(document.getElementById("rHo").value)||0;
       s.hoNote = document.getElementById("rHoNote").value.trim();
       s.other = Number(document.getElementById("rOther").value)||0;
@@ -1973,7 +2060,7 @@
       
       const sigRaw = document.getElementById("cfgSignatures").value;
       db.cfg.signatures = sigRaw.split(",").map(x => x.trim()).filter(Boolean);
-      if (!db.cfg.signatures.length) db.cfg.signatures = ["Manager", "Managing Director", "Chairman"];
+      if (!db.cfg.signatures.length) db.cfg.signatures = ["Accounts Officer", "Manager", "Managing Director", "Chairman"];
 
       saveDb("Settings saved."); closeModals(); render();
     }
@@ -1997,24 +2084,9 @@
       };
       r.readAsText(f);
     }
-    async function syncD1() {
-      if (!needOfficer()) return;
-      const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/,"");
-      try {
-        const res = await fetch(`${base}/api/sync`, { 
-          method: "POST", 
-          headers: { "Content-Type": "application/json" }, 
-          body: JSON.stringify(db) 
-        });
-        if (!res.ok) throw new Error(res.status);
-        toast("Synced to Cloudflare D1.");
-      } catch (err) { 
-        toast(`Sync error: ${err.message}`, "err"); 
-      }
-    }
     function resetSeed() {
-      if (!needOfficer() || !confirm("Reset demo data?")) return;
-      db = seed(); curSheetId = db.sheets[1]?.id || db.sheets[0]?.id; saveDb("Demo data reset."); closeModals(); initFilters(); render();
+      if (!needOfficer() || !confirm("সব ডাটা মুছে নতুন ক্লিন শীট শুরু করবেন?")) return;
+      db = seed(); curSheetId = db.sheets[0]?.id; saveDb("ক্লিন শীট রিসেট করা হয়েছে।"); closeModals(); initFilters(); render();
     }
 
     // App Initialization
@@ -2022,6 +2094,9 @@
     initFilters();
     syncAuth();
     render();
+
+    // Pull live cloud data immediately on startup
+    cloudPull(true);
   </script>
 </body>
 </html>
