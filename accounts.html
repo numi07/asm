@@ -192,11 +192,11 @@
     .sheet {
       width: 100%;
       max-width: 210mm;
-      min-height: 285mm;
+      min-height: 282mm;
       background: var(--paper);
       border: 1px solid #94a3b8;
       box-shadow: 0 4px 18px rgba(0,0,0,0.08);
-      padding: 10mm 12mm;
+      padding: 8mm 10mm;
       color: #000;
       display: flex;
       flex-direction: column;
@@ -236,7 +236,7 @@
       justify-content: space-between;
       font-size: 12px;
       font-weight: 700;
-      margin: 6px 0 4px;
+      margin: 5px 0 3px;
     }
     .click-edit {
       border-bottom: 1px dashed #475569;
@@ -353,8 +353,8 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
       gap: 16px;
-      margin-top: 24px;
-      margin-bottom: 4px;
+      margin-top: 22px;
+      margin-bottom: 3px;
       text-align: center;
       font-size: 11px;
       font-weight: 700;
@@ -494,17 +494,18 @@
       color: #e2e8f0;
     }
 
-    /* A4 Print Margins */
+    /* Perfect A4 Print Constraints (Fits exactly inside 1 A4 Page without spilling) */
     @page { 
       size: A4 portrait; 
-      margin: 12mm 10mm 12mm 10mm; 
+      margin: 6mm 7mm; 
     }
     @media print {
-      body { 
+      html, body { 
         background: #fff !important; 
         color: #000 !important;
         margin: 0 !important;
         padding: 0 !important;
+        height: 100% !important;
       }
       .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox, .no-print {
         display: none !important;
@@ -517,18 +518,57 @@
       }
       .sheet {
         box-shadow: none !important;
-        border: 1px solid #333 !important;
+        border: 1px solid #222 !important;
         max-width: 100% !important;
         width: 100% !important;
-        min-height: auto !important;
-        padding: 6mm 8mm !important;
-        margin: 0 0 10mm 0 !important;
-        page-break-after: always;
-        break-after: page;
+        height: 283mm !important; /* Exactly fits A4 height (297mm - 14mm margins) */
+        max-height: 283mm !important;
+        min-height: 0 !important;
+        padding: 4mm 6mm !important;
+        margin: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
       }
       .sheet:last-child { 
         page-break-after: auto !important; 
         break-after: auto !important; 
+      }
+      /* Scale table rows down smoothly in print */
+      table.ledger {
+        font-size: 10px !important;
+        width: 100% !important;
+      }
+      table.ledger tr {
+        height: 18px !important;
+      }
+      table.ledger th, table.ledger td {
+        height: 18px !important;
+        padding: 1px 4px !important;
+        line-height: 1.2 !important;
+      }
+      .sheet-top {
+        margin-bottom: 2px !important;
+      }
+      .sheet-company {
+        font-size: 17px !important;
+      }
+      .sheet-meta {
+        margin: 3px 0 2px !important;
+        font-size: 11px !important;
+      }
+      .signatures {
+        margin-top: 14px !important;
+        margin-bottom: 2px !important;
+        font-size: 10px !important;
+      }
+      .sig-box {
+        padding-top: 2px !important;
       }
     }
   </style>
@@ -558,7 +598,7 @@
       <label>Date <select id="dateSel" onchange="pickSheet(this.value)"></select></label>
       <label>Sheet <select id="sheetSel" onchange="pickSheet(this.value)"></select></label>
       
-      <!-- Officer Sheet Controls: Edit Date & Delete Sheet -->
+      <!-- Officer Sheet Controls -->
       <button id="editDateBtn" class="btn officer-btn" onclick="editDate(curSheetId)" title="Edit Date of Current Sheet">📅 Edit Date</button>
       <button id="deleteSheetBtn" class="btn red officer-btn" onclick="deleteCurrentSheet()" title="Delete Current Sheet Permanently">🗑️ Delete Sheet</button>
       <button id="closeYearBtn" class="btn officer-btn" onclick="closeYear()">Close Year</button>
@@ -640,7 +680,7 @@
     </div>
   </div>
 
-  <!-- Login Modal (With Password Eye & Clean Label) -->
+  <!-- Login Modal -->
   <div id="loginModal" class="modal-bg">
     <div class="modal" style="max-width:380px;">
       <div class="modal-hd">
@@ -771,9 +811,9 @@
         heads: JSON.parse(JSON.stringify(HEADS)),
         topAttachments: {},
         sheets: [
-          { id:"s9", year:2026, month:0, date:"2026-01-28", serial:9, manual:false, opening:58990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} },
-          { id:"s10", year:2026, month:0, date:"2026-01-29", serial:10, manual:false, opening:58990, ho:50000, hoNote:"Bank Cheque #49281", other:0, otherNote:"", vouchers:{ h28:[{ id:"v1", vr:"VR-10", note:"Paint Material", amount:20000, scan:null }] } },
-          { id:"s11", year:2026, month:0, date:"2026-01-30", serial:11, manual:false, opening:88990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
+          { id:"s9", year:2026, month:0, date:"2026-01-28", serial:9, manual:false, manualOpening:true, opening:58990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} },
+          { id:"s10", year:2026, month:0, date:"2026-01-29", serial:10, manual:false, manualOpening:false, opening:58990, ho:50000, hoNote:"Bank Cheque #49281", other:0, otherNote:"", vouchers:{ h28:[{ id:"v1", vr:"VR-10", note:"Paint Material", amount:20000, scan:null }] } },
+          { id:"s11", year:2026, month:0, date:"2026-01-30", serial:11, manual:false, manualOpening:false, opening:88990, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
         ]
       };
     }
@@ -787,7 +827,6 @@
     let hDraft = [];
     let lbScale = 1;
 
-    /* Lightbox Multi-Scan State */
     let lbItems = [];
     let lbIndex = 0;
     let lbMode = "single";
@@ -844,6 +883,27 @@
       return `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`;
     }
 
+    /* Parse user input date (Supports dd.mm.yyyy, dd-mm-yyyy, dd/mm/yyyy, or yyyy-mm-dd) */
+    function parseDateInput(val) {
+      if (!val) return null;
+      const trimmed = val.trim();
+      const dmy = trimmed.match(/^(\d{1,2})[\.\-\/](\d{1,2})[\.\-\/](\d{4})$/);
+      if (dmy) {
+        const day = dmy[1].padStart(2, "0");
+        const month = dmy[2].padStart(2, "0");
+        const year = dmy[3];
+        return `${year}-${month}-${day}`;
+      }
+      const ymd = trimmed.match(/^(\d{4})[\.\-\/](\d{1,2})[\.\-\/](\d{1,2})$/);
+      if (ymd) {
+        const year = ymd[1];
+        const month = ymd[2].padStart(2, "0");
+        const day = ymd[3].padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+      return null;
+    }
+
     function totals(s) {
       const received = (Number(s.opening)||0) + (Number(s.ho)||0) + (Number(s.other)||0);
       let costs = 0;
@@ -859,13 +919,23 @@
       return { received, costs, cash: received - costs, headSum, vrText };
     }
 
+    /* Accurate recalculation & zero balance reset when prior sheets are deleted */
     function recompute(year) {
       const list = db.sheets.filter(s => s.year === year).sort((a,b) => a.date.localeCompare(b.date) || a.serial - b.serial);
       let nextSerial = 1, prevCash = null;
       list.forEach((s, i) => {
         if (!s.manual) s.serial = i === 0 ? (s.serial || 1) : nextSerial;
         nextSerial = Math.max(nextSerial, Number(s.serial) || 1) + 1;
-        if (i > 0 && prevCash !== null) s.opening = prevCash;
+        
+        if (i === 0) {
+          // If the first sheet's opening wasn't explicitly entered by officer, it must reset to 0
+          if (!s.manualOpening) {
+            s.opening = 0;
+          }
+        } else {
+          // Subsequent sheets strictly carry forward from previous day's closing cash
+          s.opening = prevCash !== null ? prevCash : 0;
+        }
         prevCash = totals(s).cash;
       });
     }
@@ -1045,6 +1115,7 @@
         date: dateStr,
         serial: last ? last.serial + 1 : 1,
         manual: false,
+        manualOpening: false,
         opening: last ? totals(last).cash : 0,
         ho: 0, hoNote: "", other: 0, otherNote: "",
         vouchers: {}
@@ -1057,51 +1128,61 @@
       render();
     }
 
-    /* Edit Sheet Date Functionality */
+    /* Edit Sheet Date in DD.MM.YYYY Format */
     function editDate(id) {
       if (!needOfficer()) return;
       const s = db.sheets.find(x => x.id === id);
       if (!s) return;
-      const val = prompt("Edit Sheet Date (Format: YYYY-MM-DD):", s.date);
+      
+      const currentFormatted = fmtDateShort(s.date);
+      const val = prompt("শীটের তারিখ পরিবর্তন করুন (ফরম্যাট: DD.MM.YYYY):", currentFormatted);
       if (val === null) return;
-      const trimmed = val.trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-        return toast("Invalid format! Use YYYY-MM-DD (e.g. 2026-01-30)", "err");
+      
+      const iso = parseDateInput(val);
+      if (!iso) {
+        return toast("ভুল তারিখ ফরম্যাট! অনুগ্রহ করে DD.MM.YYYY (যেমন: 30.01.2026) লিখুন।", "err");
       }
-      const d = new Date(trimmed + "T00:00:00");
+      const d = new Date(iso + "T00:00:00");
       if (isNaN(d.getTime())) {
-        return toast("Invalid Date!", "err");
+        return toast("সঠিক তারিখ নয়!", "err");
       }
-      s.date = trimmed;
+      s.date = iso;
       s.year = d.getFullYear();
       s.month = d.getMonth();
-      recompute(s.year);
-      saveDb(`Sheet date updated to ${fmtDateShort(s.date)}.`);
+      
+      const allYears = [...new Set(db.sheets.map(x => x.year))];
+      allYears.forEach(recompute);
+      
+      saveDb(`তারিখ পরিবর্তন সম্পন্ন: ${fmtDateShort(s.date)}`);
       initFilters();
       render();
     }
 
-    /* Delete Sheet Permanently */
+    /* Delete Sheet & Automatically Recompute Remaining Balances */
     function deleteCurrentSheet() {
       if (!needOfficer()) return;
-      if (!curSheetId) return toast("No sheet selected.", "warn");
+      if (!curSheetId) return toast("কোনো শীট সিলেক্ট করা নেই।", "warn");
       const s = db.sheets.find(x => x.id === curSheetId);
       if (!s) return;
       
-      const confirmDelete = confirm(`Are you sure you want to completely delete Sheet No. ${s.serial} (${fmtDateShort(s.date)})?\nAll vouchers and receipts in this sheet will be permanently removed!`);
+      const confirmDelete = confirm(`আপনি কি নিশ্চিত যে Sheet No. ${s.serial} (${fmtDateShort(s.date)}) সম্পূর্ণ মুছে ফেলতে চান?\nএই শীটের সকল ভাউচার ও রসিদ স্থায়ীভাবে মুছে যাবে এবং পরবর্তী ব্যালেন্স রিসেট হবে!`);
       if (!confirmDelete) return;
 
       const y = s.year;
       db.sheets = db.sheets.filter(x => x.id !== curSheetId);
       if (!db.sheets.length) {
         db.sheets = [
-          { id:"s_"+Date.now(), year:y, month:0, date:`${y}-01-01`, serial:1, manual:false, opening:0, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
+          { id:"s_"+Date.now(), year:y, month:0, date:`${y}-01-01`, serial:1, manual:false, manualOpening:false, opening:0, ho:0, hoNote:"", other:0, otherNote:"", vouchers:{} }
         ];
       }
-      recompute(y);
+
+      // Recompute all years so balance forward cascades correctly
+      const allYears = [...new Set([y, ...db.sheets.map(x => x.year)])];
+      allYears.forEach(recompute);
+
       const remaining = db.sheets.filter(x => x.year === y);
       curSheetId = remaining.length ? remaining[remaining.length - 1].id : db.sheets[0].id;
-      saveDb(`Sheet No. ${s.serial} deleted.`);
+      saveDb(`Sheet No. ${s.serial} মুছে ফেলা হয়েছে।`);
       initFilters();
       render();
     }
@@ -1285,7 +1366,6 @@
               <div>Serial Range: Sheet No. ${first} to ${last}</div>
             </div>
 
-            <!-- Receipt Breakdown Table -->
             <div style="font-weight:700;margin:6px 0 3px;">1. Receipts & Inflow Summary</div>
             <table class="ledger" style="margin-bottom:12px;">
               <thead>
@@ -1319,14 +1399,12 @@
               </tbody>
             </table>
 
-            <!-- Expenditure Breakdown Table -->
             <table class="ledger">
               <thead><tr><th colspan="3">Expenditure Head</th><th colspan="2">Amount (Taka)</th></tr></thead>
               <tbody>
                 ${hRows}
                 <tr class="sum-row"><td colspan="3">TOTAL COSTS FOR THE MONTH</td><td colspan="2" class="num">${money(totCosts)}</td></tr>
                 
-                <!-- CASH IN HAND - Distinct Balance Highlight -->
                 <tr class="cash-row ${closeBal < 0 ? 'neg' : ''}">
                   <td colspan="3">
                     <strong>CLOSING CASH IN HAND (${MONTHS[m]} End)</strong>
@@ -1337,7 +1415,6 @@
               </tbody>
             </table>
 
-            <!-- Top Sheet Attachments Bar -->
             <div class="no-print" style="margin-top:12px; padding:7px 10px; background:#f8fafc; border:1px dashed #64748b; border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
               <div>
                 <strong>📎 Top Sheet Attachments (${topAtts.length}):</strong>
@@ -1844,6 +1921,7 @@
       if (!needOfficer()) return;
       const s = db.sheets.find(x => x.id === curSheetId);
       s.opening = Number(document.getElementById("rOpen").value)||0;
+      s.manualOpening = true; // Mark opening balance as explicitly set
       s.ho = Number(document.getElementById("rHo").value)||0;
       s.hoNote = document.getElementById("rHoNote").value.trim();
       s.other = Number(document.getElementById("rOther").value)||0;
