@@ -290,20 +290,24 @@
     .head-link:hover {
       background: #eff6ff;
     }
-    .scan-tag {
+
+    /* Eye Icon next to amount */
+    .eye-btn {
       display: inline-block;
-      margin-left: 4px;
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: #dbeafe;
-      color: #1e3a8a;
-      font-size: 10px;
-      font-weight: 700;
       cursor: pointer;
+      margin-left: 5px;
+      font-size: 12px;
+      vertical-align: middle;
+      padding: 0 2px;
+      border-radius: 3px;
+      background: #e2e8f0;
+      transition: all 0.15s;
     }
-    .scan-tag:hover {
-      background: #bfdbfe;
+    .eye-btn:hover {
+      background: #cbd5e1;
+      transform: scale(1.15);
     }
+
     .sum-row td {
       font-weight: 700;
       background: #f8fafc;
@@ -502,7 +506,7 @@
       color: #e2e8f0;
     }
 
-    /* Perfect A4 Print Constraints (Fits exactly inside 1 A4 Page without spilling) */
+    /* Perfect A4 Print Constraints (Eye icons & extra officer rows hidden completely) */
     @page { 
       size: A4 portrait; 
       margin: 6mm 7mm; 
@@ -515,7 +519,7 @@
         padding: 0 !important;
         height: 100% !important;
       }
-      .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox, .no-print {
+      .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox, .no-print, .eye-btn {
         display: none !important;
       }
       .wrap { 
@@ -529,7 +533,7 @@
         border: 1px solid #222 !important;
         max-width: 100% !important;
         width: 100% !important;
-        height: 283mm !important; /* Exactly fits A4 height (297mm - 14mm margins) */
+        height: 283mm !important;
         max-height: 283mm !important;
         min-height: 0 !important;
         padding: 4mm 6mm !important;
@@ -617,6 +621,8 @@
       <button id="tabScroll" class="btn" onclick="setView('scroll')">All Month Sheets (Scroll)</button>
       <button id="tabSummary" class="btn" onclick="setView('summary')">Monthly Top Sheet</button>
       <button id="tabYearly" class="btn" onclick="setView('yearly')">Yearly Top Sheet</button>
+      <!-- Officer Loan Sheet Tab -->
+      <button id="tabLoans" class="btn officer-btn" style="background:#7c3aed; color:#fff;" onclick="setView('loans')">💰 Officer Loan Sheet</button>
     </div>
   </div>
 
@@ -712,6 +718,85 @@
     </div>
   </div>
 
+  <!-- Add Person Modal (Loan Ledger) -->
+  <div id="addPersonModal" class="modal-bg">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-hd">
+        <span>নতুন ব্যক্তি / ঋণগ্রহীতা যুক্ত করুন</span>
+        <button class="btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="modal-bd">
+        <div class="f-group">
+          <label>ব্যক্তির নাম *</label>
+          <input id="pName" type="text" placeholder="যেমন: মো: রহিম" />
+        </div>
+        <div class="f-group">
+          <label>মোবাইল নম্বর</label>
+          <input id="pPhone" type="text" placeholder="যেমন: 017XXXXXXXX" />
+        </div>
+        <div class="f-group">
+          <label>পদবী / নোট</label>
+          <input id="pNote" type="text" placeholder="যেমন: ইলেক্ট্রিশিয়ান / সাইট লেবার" />
+        </div>
+      </div>
+      <div class="modal-ft">
+        <button class="btn green" onclick="saveNewPerson()">সংরক্ষণ করুন</button>
+        <button class="btn" onclick="closeModals()">বাতিল</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Loan Transaction Modal -->
+  <div id="loanTxModal" class="modal-bg">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-hd">
+        <span id="loanTxTitle">লেনদেন যুক্ত করুন</span>
+        <button class="btn" onclick="closeModals()">✕</button>
+      </div>
+      <div class="modal-bd">
+        <div class="f-group">
+          <label>লেনদেনের ধরন *</label>
+          <select id="txType">
+            <option value="loan">প্রদত্ত লোন (Loan Given)</option>
+            <option value="repay">পরিশোধ গ্রহণ (Repayment Recvd)</option>
+          </select>
+        </div>
+        <div class="f-group">
+          <label>তারিখ (DD.MM.YYYY) *</label>
+          <input id="txDate" type="text" placeholder="DD.MM.YYYY" />
+        </div>
+        <div class="f-group">
+          <label>টাকার পরিমাণ (Taka) *</label>
+          <input id="txAmount" type="number" step="0.01" placeholder="0.00" />
+        </div>
+        <div class="f-group">
+          <label>বিবরণ / নোট</label>
+          <input id="txNote" type="text" placeholder="যেমন: কাজের প্রয়োজনে অগ্রিম / নগদ পরিশোধ" />
+        </div>
+      </div>
+      <div class="modal-ft">
+        <button class="btn green" onclick="saveLoanTx()">সংরক্ষণ করুন</button>
+        <button class="btn" onclick="closeModals()">বাতিল</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Person Statement Modal -->
+  <div id="personStatementModal" class="modal-bg">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-hd">
+        <span id="stmtTitle">লোন বিবরণী (Statement)</span>
+        <button class="btn" onclick="closeModals()">✕</button>
+      </div>
+      <div id="stmtBody" class="modal-bd"></div>
+      <div class="modal-ft">
+        <button id="stmtAddLoanBtn" class="btn blue">+ লোন দিন</button>
+        <button id="stmtAddRepayBtn" class="btn green">+ পরিশোধ গ্রহণ</button>
+        <button class="btn" onclick="closeModals()">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings / Backup Modal -->
   <div id="settingsModal" class="modal-bg">
     <div class="modal">
@@ -763,10 +848,9 @@
   <script>
     const KEY = "asm_ledger_v2_updated";
     const DEFAULT_API = "https://asm-ledger-api.asmpackallcloud.workers.dev";
-    // Cryptographic SHA-256 Hash of default PIN "1234"
     const DEFAULT_PIN_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
     const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-    const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 Minutes auto logout
+    const INACTIVITY_TIMEOUT = 5 * 60 * 1000;
 
     const HEADS = [
       { id:"h1", sec:"", name:"Utility Bills for the month of", active:true },
@@ -808,7 +892,6 @@
       return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    /* Clean initial state with ZERO demo money */
     function seed() {
       const now = new Date();
       const today = now.toISOString().slice(0, 10);
@@ -825,6 +908,7 @@
         closedYears: [],
         heads: JSON.parse(JSON.stringify(HEADS)),
         topAttachments: {},
+        officerLoans: [],
         sheets: [
           { id:"s1", year: y, month: m, date: today, serial: 1, manual: false, manualOpening: false, opening: 0, ho: 0, hoNote: "", other: 0, otherNote: "", vouchers: {} }
         ]
@@ -836,6 +920,7 @@
     let view = "daily";
     let curSheetId = db.sheets[0]?.id;
     let editHeadId = null;
+    let activePersonId = null;
     let vDraft = [];
     let hDraft = [];
     let lbScale = 1;
@@ -851,6 +936,7 @@
           if (!d.cfg.address) d.cfg.address = "Plot No: 59 & 60, Mongla EPZ, Mongla, Bagerhat";
           if (!Array.isArray(d.cfg.signatures)) d.cfg.signatures = ["Accounts Officer", "Manager", "Managing Director", "Chairman"];
           if (!d.topAttachments) d.topAttachments = {};
+          if (!Array.isArray(d.officerLoans)) d.officerLoans = [];
           if (!d.cfg.api || d.cfg.api.trim() === "") d.cfg.api = DEFAULT_API;
           if (!d.cfg.pinHash) d.cfg.pinHash = DEFAULT_PIN_HASH;
           delete d.cfg.pin;
@@ -860,7 +946,6 @@
       } catch { return seed(); }
     }
 
-    /* Auto Save to LocalStorage and Auto Push to Cloudflare */
     function saveDb(msg = "") {
       try {
         localStorage.setItem(KEY, JSON.stringify(db));
@@ -868,7 +953,6 @@
       } catch {
         toast("LocalStorage is full. Export JSON backup.", "err");
       }
-      // Trigger background auto sync to Cloudflare
       cloudPush();
     }
 
@@ -890,7 +974,6 @@
       }
     }
 
-    /* Push data to Cloudflare Worker D1 */
     async function cloudPush() {
       const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/, "");
       if (!base) return;
@@ -912,7 +995,6 @@
       }
     }
 
-    /* Pull live data from Cloudflare Worker D1 on any device load */
     async function cloudPull(silent = false) {
       const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/, "");
       if (!base) return;
@@ -925,6 +1007,7 @@
             db = remoteData;
             if (!db.cfg.api || db.cfg.api.trim() === "") db.cfg.api = DEFAULT_API;
             if (!db.cfg.pinHash) db.cfg.pinHash = DEFAULT_PIN_HASH;
+            if (!Array.isArray(db.officerLoans)) db.officerLoans = [];
             localStorage.setItem(KEY, JSON.stringify(db));
             
             initFilters();
@@ -934,7 +1017,6 @@
             return;
           }
         } else if (res.status === 404) {
-          // If cloud has no record yet and officer is logged in, upload local
           setCloudStatus("online");
           if (officer) cloudPush();
         }
@@ -1006,7 +1088,6 @@
       return { received, costs, cash: received - costs, headSum, vrText };
     }
 
-    /* Reset to zero balance correctly when earlier sheets are deleted */
     function recompute(year) {
       const list = db.sheets.filter(s => s.year === year).sort((a,b) => a.date.localeCompare(b.date) || a.serial - b.serial);
       let nextSerial = 1, prevCash = null;
@@ -1025,12 +1106,30 @@
       });
     }
 
+    /* Total Active Loans Outstanding */
+    function getTotalActiveLoans() {
+      db.officerLoans = db.officerLoans || [];
+      return db.officerLoans.reduce((total, p) => {
+        const recs = p.records || [];
+        const given = recs.filter(r => r.type === "loan").reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+        const repaid = recs.filter(r => r.type === "repay").reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+        return total + Math.max(0, given - repaid);
+      }, 0);
+    }
+
+    function getPersonStats(p) {
+      const recs = p.records || [];
+      const totalLoan = recs.filter(r => r.type === "loan").reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      const totalRepaid = recs.filter(r => r.type === "repay").reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      const due = totalLoan - totalRepaid;
+      return { totalLoan, totalRepaid, due };
+    }
+
     function needOfficer() {
       if (!officer) { document.getElementById("loginModal").classList.add("open"); return false; }
       return true;
     }
 
-    /* Inactivity & Session Management */
     function recordActivity() {
       if (officer) {
         localStorage.setItem("asm_officer_last_active", Date.now().toString());
@@ -1045,6 +1144,7 @@
         localStorage.removeItem("asm_officer_logged_in");
         localStorage.removeItem("asm_officer_last_active");
         syncAuth();
+        if (view === "loans") setView("daily");
         render();
         toast("৫ মিনিট নিষ্ক্রিয় থাকায় অটো লগ-আউট হয়েছে।", "warn");
       }
@@ -1068,9 +1168,7 @@
     });
     setInterval(checkInactivity, 10000);
 
-    // Auto pull fresh cloud updates when user switches back to browser tab
     window.addEventListener("focus", () => cloudPull(true));
-    // Auto poll cloud every 40 seconds
     setInterval(() => cloudPull(true), 40000);
 
     function toggleLogin() {
@@ -1079,6 +1177,7 @@
         localStorage.removeItem("asm_officer_logged_in");
         localStorage.removeItem("asm_officer_last_active");
         syncAuth(); 
+        if (view === "loans") setView("daily");
         render(); 
         toast("Logged out."); 
         return; 
@@ -1130,11 +1229,17 @@
       document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open"));
     }
 
+    /* Dynamic Year Initialization (Handles 2026, 2027, 2028 and beyond automatically) */
     function initFilters() {
-      const years = [...new Set([2026, ...db.sheets.map(s => s.year)])].sort((a,b) => b - a);
+      const currentYear = new Date().getFullYear();
+      const sheetYears = db.sheets.map(s => s.year);
+      const yearSet = new Set([2026, currentYear, currentYear + 1, ...sheetYears]);
+      const years = [...yearSet].sort((a,b) => b - a);
+      
       const cur = db.sheets.find(s => s.id === curSheetId);
-      const yVal = Number(document.getElementById("yearSel").value) || cur?.year || years[0];
-      const mVal = document.getElementById("monthSel").value === "" ? (cur?.month ?? 0) : Number(document.getElementById("monthSel").value);
+      const yVal = Number(document.getElementById("yearSel").value) || cur?.year || currentYear;
+      const mVal = document.getElementById("monthSel").value === "" ? (cur?.month ?? new Date().getMonth()) : Number(document.getElementById("monthSel").value);
+      
       document.getElementById("yearSel").innerHTML = years.map(y => `<option value="${y}" ${y===yVal?"selected":""}>${y}</option>`).join("");
       document.getElementById("monthSel").innerHTML = MONTHS.map((m,i) => `<option value="${i}" ${i===mVal?"selected":""}>${m}</option>`).join("");
     }
@@ -1163,15 +1268,20 @@
     }
 
     function setView(v) {
+      if (v === "loans" && !needOfficer()) return;
       view = v;
-      ["daily","scroll","summary","yearly"].forEach(k => {
+      ["daily","scroll","summary","yearly","loans"].forEach(k => {
         const btn = document.getElementById("tab" + k[0].toUpperCase() + k.slice(1));
-        if (btn) btn.className = "btn" + (view === k ? " blue" : "");
+        if (btn) btn.className = "btn" + (view === k ? (k === 'loans' ? ' red' : ' blue') : '');
       });
       render();
     }
 
     function printDoc(type) {
+      if (view === "loans") {
+        toast("লোন খাতা প্রিন্ট করা যাবে না, এটি শুধুমাত্র অফিসিয়াল ইন্টার্নাল রেকর্ড।", "warn");
+        return;
+      }
       if (type === 'current') {
         if (view === 'scroll') setView('daily');
         window.print();
@@ -1187,7 +1297,7 @@
 
     function addSheet() {
       if (!needOfficer()) return;
-      const y = Number(document.getElementById("yearSel").value) || 2026;
+      const y = Number(document.getElementById("yearSel").value) || new Date().getFullYear();
       if (db.closedYears.includes(y)) { toast(`Year ${y} is closed.`, "warn"); return; }
       const m = Number(document.getElementById("monthSel").value) || 0;
       const yList = db.sheets.filter(s => s.year === y).sort((a,b) => a.date.localeCompare(b.date) || a.serial - b.serial);
@@ -1302,8 +1412,10 @@
       return `<div class="signatures">${sigs.map(s => `<div class="sig-box">${esc(s.trim())}</div>`).join("")}</div>`;
     }
 
+    /* Daily Sheet Render */
     function renderSheet(s) {
       const t = totals(s);
+      const totalActiveLoans = getTotalActiveLoans();
       const activeHeads = db.heads.filter(h => h.active || (s.vouchers?.[h.id]?.length));
       const totalRows = Math.max(activeHeads.length + 4, 30);
       let lastSec = "";
@@ -1327,9 +1439,12 @@
           }
           const list = s.vouchers?.[h.id] || [];
           const scans = list.filter(x => x.scan).length;
-          pTxt = `<span class="head-link" onclick="openVouchers('${s.id}','${h.id}')">${esc(h.name)}</span>${scans ? `<span class="scan-tag" onclick="event.stopPropagation();openHeadScansDirect('${s.id}','${h.id}')" title="Click to view all scans">📎 ${scans}</span>` : ""}`;
+          pTxt = `<span class="head-link" onclick="openVouchers('${s.id}','${h.id}')">${esc(h.name)}</span>`;
           vr = esc(t.vrText[h.id] || "");
-          pAmt = t.headSum[h.id] ? money(t.headSum[h.id]) : "";
+          
+          // Eye Icon next to amount for viewing scanned vouchers (Hidden in print/PDF)
+          const eyeIcon = scans ? `<span class="eye-btn no-print" onclick="event.stopPropagation();openHeadScansDirect('${s.id}','${h.id}')" title="ভাউচার স্ক্যান দেখুন (${scans} টি)">👁️</span>` : "";
+          pAmt = t.headSum[h.id] ? `${money(t.headSum[h.id])}${eyeIcon}` : "";
         }
         rows.push(`<tr><td>${rTxt}</td><td class="num">${rAmt}</td><td>${pTxt}</td><td>${vr}</td><td class="num">${pAmt}</td></tr>`);
       }
@@ -1360,7 +1475,7 @@
                 ${rows.join("")}
                 <tr class="sum-row"><td>&nbsp;</td><td class="num"></td><td>TOTAL COSTS</td><td></td><td class="num">${money(t.costs)}</td></tr>
                 
-                <!-- CASH IN HAND - Distinct Balance Highlight -->
+                <!-- Official Ledger CASH IN HAND -->
                 <tr class="cash-row ${t.cash < 0 ? 'neg' : ''}">
                   <td>&nbsp;</td>
                   <td class="num"></td>
@@ -1372,6 +1487,30 @@
                   <td class="num">${money(t.cash)}</td>
                 </tr>
 
+                <!-- Officer-Only Loan Adjustment Row (Only visible to logged-in officer, hidden on print) -->
+                ${officer && totalActiveLoans > 0 ? `
+                <tr class="no-print" style="background:#fffbeb; color:#92400e; font-weight:700; border-top:1px dashed #d97706; border-bottom:1px dashed #d97706;">
+                  <td>&nbsp;</td>
+                  <td class="num"></td>
+                  <td>
+                    <span>(-) মোট প্রদত্ত লোন (অফিসার খাতা):</span>
+                    <button class="btn" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="setView('loans')">লোন খাতা দেখুন</button>
+                  </td>
+                  <td></td>
+                  <td class="num" style="color:#b45309;">- ${money(totalActiveLoans)}</td>
+                </tr>
+                <tr class="no-print" style="background:#ecfdf5; color:#065f46; font-weight:800; border-top:2px solid #059669; border-bottom:2px solid #059669;">
+                  <td>&nbsp;</td>
+                  <td class="num"></td>
+                  <td>
+                    <strong style="font-size:12px;">প্রকৃত অবশিষ্ট ক্যাশ (NET CASH IN HAND):</strong>
+                    <span class="bal-badge" style="background:#059669;">OFFICER ONLY</span>
+                  </td>
+                  <td></td>
+                  <td class="num" style="background:#a7f3d0; font-size:12px; font-weight:900;">${money(t.cash - totalActiveLoans)}</td>
+                </tr>
+                ` : ''}
+
                 <tr class="final-row"><td>&nbsp;</td><td class="num">${money(t.received)}</td><td></td><td></td><td class="num">${money(t.costs + t.cash)}</td></tr>
               </tbody>
             </table>
@@ -1379,6 +1518,288 @@
           ${renderSignatures()}
         </section>
       `;
+    }
+
+    /* Officer Loan Ledger Sheet View */
+    function renderOfficerLoansView() {
+      db.officerLoans = db.officerLoans || [];
+      const totalLoansOut = getTotalActiveLoans();
+      
+      // Calculate latest main cash
+      const curSheet = db.sheets.find(s => s.id === curSheetId) || db.sheets[db.sheets.length - 1];
+      const mainCash = curSheet ? totals(curSheet).cash : 0;
+      const netOfficerCash = mainCash - totalLoansOut;
+
+      let grandTotalGiven = 0, grandTotalRepaid = 0;
+      db.officerLoans.forEach(p => {
+        const stats = getPersonStats(p);
+        grandTotalGiven += stats.totalLoan;
+        grandTotalRepaid += stats.totalRepaid;
+      });
+
+      const rows = db.officerLoans.length ? db.officerLoans.map((p, idx) => {
+        const stats = getPersonStats(p);
+        const lastRec = (p.records || [])[(p.records || []).length - 1];
+        const lastDate = lastRec ? fmtDateShort(lastRec.date) : "-";
+        
+        return `
+          <tr>
+            <td style="text-align:center; font-weight:700;">${idx + 1}</td>
+            <td>
+              <span class="head-link" style="font-weight:700; color:#1e3a8a; font-size:13px;" onclick="openPersonStatement('${p.id}')">
+                👤 ${esc(p.name)}
+              </span>
+              <div style="font-size:11px; color:#64748b;">${esc(p.phone || '')} ${p.note ? '• ' + esc(p.note) : ''}</div>
+            </td>
+            <td class="num" style="color:#b45309; font-weight:700;">${money(stats.totalLoan)}</td>
+            <td class="num" style="color:#15803d; font-weight:700;">${money(stats.totalRepaid)}</td>
+            <td class="num" style="font-size:12px; font-weight:800; background:${stats.due > 0 ? '#fef3c7' : '#f0fdf4'}; color:${stats.due > 0 ? '#b45309' : '#15803d'};">
+              ${money(stats.due)}
+            </td>
+            <td style="text-align:center; font-size:11px;">${lastDate}</td>
+            <td style="text-align:center;">
+              <button class="btn blue" style="padding:2px 6px; font-size:11px;" onclick="openAddTxModal('${p.id}','loan')">+ লোন</button>
+              <button class="btn green" style="padding:2px 6px; font-size:11px;" onclick="openAddTxModal('${p.id}','repay')">+ পরিশোধ</button>
+              <button class="btn red" style="padding:2px 6px; font-size:11px;" onclick="deletePerson('${p.id}')">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:20px;">এখনো কোনো লোন এন্ট্রি করা হয়নি। "+ নতুন ব্যক্তি যুক্ত করুন" বাটনে ক্লিক করুন।</td></tr>`;
+
+      return `
+        <section class="sheet" style="min-height:auto; box-shadow:0 4px 18px rgba(0,0,0,0.12); border-color:#7c3aed;">
+          <div>
+            <div class="sheet-top">
+              <div class="sheet-company" style="color:#6d28d9; text-decoration:none;">অ্যাকাউন্টস অফিসার পার্সোনাল লোন খাতা (Officer Loan Ledger)</div>
+              <div class="sheet-factory">শুধুমাত্র অফিসার লগইনেই দৃশ্যমান • গোপনীয় ইন্টার্নাল অ্যাকাউন্ট</div>
+            </div>
+
+            <!-- Top Summary Cards -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin: 14px 0 16px;">
+              <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#1e40af; font-weight:700;">মেইন ডেইলি শীট ব্যালেন্স</div>
+                <div style="font-size:16px; font-weight:800; color:#1e3a8a; margin-top:3px;">${money(mainCash)}</div>
+              </div>
+              <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#92400e; font-weight:700;">মোট প্রদত্ত লোন</div>
+                <div style="font-size:16px; font-weight:800; color:#b45309; margin-top:3px;">${money(grandTotalGiven)}</div>
+              </div>
+              <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#166534; font-weight:700;">মোট পরিশোধ গ্রহণ</div>
+                <div style="font-size:16px; font-weight:800; color:#15803d; margin-top:3px;">${money(grandTotalRepaid)}</div>
+              </div>
+              <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:6px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#9d174d; font-weight:700;">বর্তমান বকেয়া লোন (বাকি)</div>
+                <div style="font-size:16px; font-weight:800; color:#be185d; margin-top:3px;">${money(totalLoansOut)}</div>
+              </div>
+              <div style="background:#ecfdf5; border:2px solid #059669; border-radius:6px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#064e3b; font-weight:800;">অফিসারের প্রকৃত অবশিষ্ট ক্যাশ</div>
+                <div style="font-size:18px; font-weight:900; color:#047857; margin-top:2px;">${money(netOfficerCash)}</div>
+              </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+              <div style="font-weight:700; font-size:13px; color:#334155;">ঋণগ্রহীতাদের তালিকা ও হিসাব (${db.officerLoans.length} জন)</div>
+              <button class="btn green" onclick="openAddPersonModal()">+ নতুন ব্যক্তি যুক্ত করুন</button>
+            </div>
+
+            <!-- Table -->
+            <table class="ledger" style="margin-bottom:12px;">
+              <thead>
+                <tr>
+                  <th style="width:6%">নং</th>
+                  <th style="width:32%">ব্যক্তির নাম ও তথ্য (স্টেটমেন্ট দেখতে ক্লিক করুন)</th>
+                  <th style="width:14%">মোট লোন</th>
+                  <th style="width:14%">মোট পরিশোধ</th>
+                  <th style="width:15%">বর্তমান বকেয়া</th>
+                  <th style="width:11%">শেষ তারিখ</th>
+                  <th style="width:18%">অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows}
+                <tr class="sum-row">
+                  <td colspan="2" style="text-align:right;">সর্বমোট (TOTAL):</td>
+                  <td class="num" style="color:#b45309;">${money(grandTotalGiven)}</td>
+                  <td class="num" style="color:#15803d;">${money(grandTotalRepaid)}</td>
+                  <td class="num" style="font-size:13px; font-weight:800; color:#be185d;">${money(totalLoansOut)}</td>
+                  <td colspan="2"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    /* Officer Loan Ledger Actions */
+    function openAddPersonModal() {
+      if (!needOfficer()) return;
+      document.getElementById("pName").value = "";
+      document.getElementById("pPhone").value = "";
+      document.getElementById("pNote").value = "";
+      document.getElementById("addPersonModal").classList.add("open");
+    }
+
+    function saveNewPerson() {
+      if (!needOfficer()) return;
+      const name = document.getElementById("pName").value.trim();
+      const phone = document.getElementById("pPhone").value.trim();
+      const note = document.getElementById("pNote").value.trim();
+      if (!name) return toast("ব্যক্তির নাম আবশ্যক!", "warn");
+
+      db.officerLoans = db.officerLoans || [];
+      const newPerson = {
+        id: "p_" + Date.now(),
+        name,
+        phone,
+        note,
+        records: []
+      };
+      db.officerLoans.push(newPerson);
+      saveDb(`"${name}" লোন তালিকায় যুক্ত করা হয়েছে।`);
+      closeModals();
+      render();
+    }
+
+    function deletePerson(id) {
+      if (!needOfficer()) return;
+      const p = db.officerLoans.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`আপনি কি নিশ্চিত যে "${p.name}" এর সমস্ত লোন হিসাব স্থায়ীভাবে মুছে ফেলতে চান?`)) return;
+
+      db.officerLoans = db.officerLoans.filter(x => x.id !== id);
+      saveDb(`"${p.name}" মুছে ফেলা হয়েছে।`);
+      closeModals();
+      render();
+    }
+
+    function openAddTxModal(personId, defaultType = "loan") {
+      if (!needOfficer()) return;
+      const p = db.officerLoans.find(x => x.id === personId);
+      if (!p) return;
+      activePersonId = personId;
+      document.getElementById("loanTxTitle").textContent = `${p.name} — ${defaultType === 'loan' ? 'নতুন লোন প্রদান' : 'লোন পরিশোধ গ্রহণ'}`;
+      document.getElementById("txType").value = defaultType;
+      document.getElementById("txDate").value = fmtDateShort(new Date().toISOString().slice(0,10));
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txNote").value = "";
+      document.getElementById("loanTxModal").classList.add("open");
+    }
+
+    function saveLoanTx() {
+      if (!needOfficer()) return;
+      const p = db.officerLoans.find(x => x.id === activePersonId);
+      if (!p) return;
+
+      const type = document.getElementById("txType").value;
+      const dateVal = document.getElementById("txDate").value.trim();
+      const amount = Number(document.getElementById("txAmount").value) || 0;
+      const note = document.getElementById("txNote").value.trim();
+
+      if (amount <= 0) return toast("টাকার পরিমাণ সঠিক নয়!", "warn");
+      const iso = parseDateInput(dateVal);
+      if (!iso) return toast("তারিখ ফরম্যাট সঠিক নয় (DD.MM.YYYY)! ", "err");
+
+      p.records = p.records || [];
+      p.records.push({
+        id: "tx_" + Date.now(),
+        date: iso,
+        type,
+        amount,
+        note
+      });
+
+      saveDb(`লেনদেন সংরক্ষিত হয়েছে (${p.name})`);
+      closeModals();
+      if (document.getElementById("personStatementModal").classList.contains("open")) {
+        openPersonStatement(activePersonId);
+      }
+      render();
+    }
+
+    function openPersonStatement(personId) {
+      if (!needOfficer()) return;
+      const p = db.officerLoans.find(x => x.id === personId);
+      if (!p) return;
+      activePersonId = personId;
+
+      const stats = getPersonStats(p);
+      document.getElementById("stmtTitle").textContent = `${p.name} — লোন স্টেটমেন্ট`;
+      document.getElementById("stmtAddLoanBtn").onclick = () => openAddTxModal(p.id, "loan");
+      document.getElementById("stmtAddRepayBtn").onclick = () => openAddTxModal(p.id, "repay");
+
+      const recs = (p.records || []).slice().sort((a,b) => a.date.localeCompare(b.date));
+      let runningBalance = 0;
+
+      const rows = recs.length ? recs.map((r, i) => {
+        if (r.type === "loan") runningBalance += Number(r.amount);
+        else runningBalance -= Number(r.amount);
+
+        return `
+          <tr>
+            <td style="text-align:center;">${i+1}</td>
+            <td style="text-align:center;">${fmtDateShort(r.date)}</td>
+            <td style="text-align:center; font-weight:700; color:${r.type==='loan' ? '#b45309' : '#15803d'};">
+              ${r.type === 'loan' ? 'প্রদত্ত লোন 📤' : 'পরিশোধ গ্রহণ 📥'}
+            </td>
+            <td>${esc(r.note || '-')}</td>
+            <td class="num" style="font-weight:700; color:${r.type==='loan' ? '#b45309' : '#15803d'};">
+              ${r.type === 'loan' ? '+' : '-'} ${money(r.amount)}
+            </td>
+            <td class="num" style="font-weight:800; background:#f8fafc;">
+              ${money(runningBalance)}
+            </td>
+            <td style="text-align:center;">
+              <button class="btn red" style="padding:1px 5px; font-size:10px;" onclick="deleteTx('${p.id}','${r.id}')">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:14px;">কোনো লেনদেনের রেকর্ড পাওয়া যায়নি।</td></tr>`;
+
+      document.getElementById("stmtBody").innerHTML = `
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:10px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="font-size:14px; font-weight:800; color:#1e293b;">${esc(p.name)}</div>
+            <div style="font-size:11px; color:#64748b;">${esc(p.phone || 'মোবাইল নম্বর নেই')} • ${esc(p.note || 'নোট নেই')}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:#64748b;">বর্তমান অবশিষ্ট বকেয়া:</div>
+            <div style="font-size:16px; font-weight:800; color:${stats.due > 0 ? '#b45309' : '#15803d'};">${money(stats.due)} Taka</div>
+          </div>
+        </div>
+        <table class="ledger" style="margin-top:10px;">
+          <thead>
+            <tr>
+              <th style="width:6%">নং</th>
+              <th style="width:16%">তারিখ</th>
+              <th style="width:18%">ধরন</th>
+              <th style="width:26%">বিবরণ / নোট</th>
+              <th style="width:14%">টাকা</th>
+              <th style="width:14%">ব্যালেন্স</th>
+              <th style="width:6%">ডিলিট</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById("personStatementModal").classList.add("open");
+    }
+
+    function deleteTx(personId, txId) {
+      if (!needOfficer()) return;
+      const p = db.officerLoans.find(x => x.id === personId);
+      if (!p) return;
+      if (!confirm("আপনি কি নিশ্চিত যে এই লেনদেনটি মুছে ফেলতে চান?")) return;
+
+      p.records = p.records.filter(r => r.id !== txId);
+      saveDb("লেনদেন মুছে ফেলা হয়েছে।");
+      openPersonStatement(personId);
+      render();
     }
 
     function getTopKey() {
@@ -1740,12 +2161,10 @@
     function render() {
       const list = monthSheets();
 
-      // Synchronize Sheet Dropdown
       document.getElementById("sheetSel").innerHTML = list.length
         ? list.map(s => `<option value="${s.id}" ${s.id===curSheetId?"selected":""}>#${s.serial} (${fmtDateShort(s.date)})</option>`).join("")
         : `<option value="">No sheets</option>`;
 
-      // Synchronize Date Dropdown on the Left of Sheet
       document.getElementById("dateSel").innerHTML = list.length
         ? list.map(s => `<option value="${s.id}" ${s.id===curSheetId?"selected":""}>${fmtDateShort(s.date)} (#${s.serial})</option>`).join("")
         : `<option value="">No dates</option>`;
@@ -1755,6 +2174,13 @@
         : `<span style="font-size:12px;color:#475569;">No sheets in this month.</span>`;
 
       const wrap = document.getElementById("wrap");
+
+      if (view === "loans") {
+        if (!officer) { setView("daily"); return; }
+        wrap.innerHTML = renderOfficerLoansView();
+        return;
+      }
+
       if (view === "summary") { wrap.innerHTML = renderSummary(); return; }
       if (view === "yearly") { wrap.innerHTML = renderYearly(); return; }
       if (view === "scroll") {
@@ -1762,11 +2188,23 @@
         wrap.innerHTML = `<div class="scroll-jump no-print"><strong>Scroll Jump (${list.length}):</strong> ${jumps || "None"}</div>` + list.map(renderSheet).join("");
         return;
       }
+      
       const cur = list.find(s => s.id === curSheetId) || list[0];
-      wrap.innerHTML = cur ? renderSheet(cur) : `<div class="sheet">No sheet found.</div>`;
+      if (cur) {
+        wrap.innerHTML = renderSheet(cur);
+      } else {
+        const y = Number(document.getElementById("yearSel").value);
+        const m = Number(document.getElementById("monthSel").value);
+        wrap.innerHTML = `
+          <div class="sheet" style="text-align:center; padding: 40px; min-height: 220px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <h3 style="color:#475569; margin:0 0 10px;">${y} সালের ${MONTHS[m]} মাসের কোনো শীট পাওয়া যায়নি।</h3>
+            ${officer ? `<button class="btn green" style="font-size:13px; padding:8px 16px;" onclick="addSheet()">+ ${y} সালের নতুন শীট তৈরি করুন</button>` : `<p style="color:#64748b; font-size:12px;">অফিসার লগইন করে নতুন শীট তৈরি করতে পারবেন।</p>`}
+          </div>
+        `;
+      }
     }
 
-    /* Lightbox Multi-Scan Viewer Functions */
+    /* Lightbox Multi-Scan Viewer */
     function openMultiViewer(items, startIndex = 0, initialMode = "single") {
       if (!items || !items.length) return;
       lbItems = items.map(x => ({
