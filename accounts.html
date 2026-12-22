@@ -12,6 +12,14 @@
   <meta name="apple-mobile-web-app-title" content="ASM Ledger" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
+  <!-- PDF.js for rendering PDF documents to Canvas for Circle/Box Marking [1] -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+  </script>
+
   <style>
     :root {
       --bg: #f1f5f9;
@@ -379,7 +387,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Modals */
+    /* Modals Base */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -442,10 +450,15 @@
       border-radius: 4px;
     }
 
-    /* Annotation Canvas Modal Styles */
+    /* Annotation Modal: Higher Z-Index so it appears ON TOP of Voucher Modal */
+    #annotateModal {
+      z-index: 120 !important;
+      background: rgba(15,23,42,0.75) !important;
+    }
+
     .color-dot {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       border: 2px solid #fff;
       cursor: pointer;
@@ -455,7 +468,22 @@
     }
     .color-dot.active {
       outline: 2px solid #0f172a;
-      transform: scale(1.15);
+      transform: scale(1.18);
+    }
+
+    .shape-btn {
+      padding: 3px 8px;
+      border: 1px solid #94a3b8;
+      background: #fff;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .shape-btn.active {
+      background: #1e3a8a;
+      color: #fff;
+      border-color: #1e3a8a;
     }
 
     /* Lightbox Viewer */
@@ -642,34 +670,52 @@
   <div id="toast" class="toast"></div>
   <main id="wrap" class="wrap"></main>
 
-  <!-- Voucher Marking / Box Annotation Modal -->
+  <!-- High-Priority Marking Modal (Circles & Boxes for Photos & PDFs) -->
   <div id="annotateModal" class="modal-bg">
     <div class="modal" style="max-width:850px; max-height:94vh;">
       <div class="modal-hd">
-        <span>ভাউচারে টাকার অংক মার্ক / বক্স করুন (Mark Voucher Amount)</span>
+        <span id="annotModalTitle">ভাউচারে টাকার অংক মার্ক / সার্কেল করুন</span>
         <button class="btn" onclick="closeAnnotateModal()">✕</button>
       </div>
       <div style="background:#f1f5f9; padding:8px 14px; border-bottom:1px solid #cbd5e1; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <strong style="font-size:12px;">কালার নির্বাচন করুন:</strong>
-          <span class="color-dot active" style="background:#ef4444;" title="লাল (Red)" onclick="setBoxColor('#ef4444', this)"></span>
-          <span class="color-dot" style="background:#eab308;" title="হলুদ (Yellow)" onclick="setBoxColor('#eab308', this)"></span>
-          <span class="color-dot" style="background:#22c55e;" title="সবুজ (Green)" onclick="setBoxColor('#22c55e', this)"></span>
-          <span class="color-dot" style="background:#3b82f6;" title="নীল (Blue)" onclick="setBoxColor('#3b82f6', this)"></span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:12px;">কালার:</strong>
+          <span class="color-dot active" style="background:#ef4444;" title="লাল (Red)" onclick="setAnnotColor('#ef4444', this)"></span>
+          <span class="color-dot" style="background:#eab308;" title="হলুদ (Yellow)" onclick="setAnnotColor('#eab308', this)"></span>
+          <span class="color-dot" style="background:#22c55e;" title="সবুজ (Green)" onclick="setAnnotColor('#22c55e', this)"></span>
+          <span class="color-dot" style="background:#3b82f6;" title="নীল (Blue)" onclick="setAnnotColor('#3b82f6', this)"></span>
+          
+          <div style="height:18px; width:1px; background:#94a3b8; margin:0 4px;"></div>
+          
+          <strong style="font-size:12px;">শেপ:</strong>
+          <button id="shapeCircleBtn" class="shape-btn active" onclick="setAnnotShape('circle')">⭕ গোল সার্কেল</button>
+          <button id="shapeBoxBtn" class="shape-btn" onclick="setAnnotShape('box')">⬜ চারকোনা বক্স</button>
         </div>
-        <div style="display:flex; gap:6px;">
-          <button class="btn" onclick="undoAnnotateBox()">↩️ Undo (মুছুন)</button>
-          <button class="btn red" onclick="clearAnnotateBoxes()">🗑️ Reset (সব ক্লিয়ার)</button>
+        
+        <div style="display:flex; gap:6px; align-items:center;">
+          <!-- PDF Multi-page navigation (hidden for images) -->
+          <div id="pdfPageControls" style="display:none; gap:4px; align-items:center; margin-right:6px;">
+            <button class="btn" onclick="changePdfPage(-1)">◀</button>
+            <span id="pdfPageText" style="font-size:11px; font-weight:700;">১/১</span>
+            <button class="btn" onclick="changePdfPage(1)">▶</button>
+          </div>
+          <button class="btn" onclick="undoAnnotateBox()">↩️ Undo</button>
+          <button class="btn red" onclick="clearAnnotateBoxes()">🗑️ Reset</button>
         </div>
       </div>
+      
       <div class="modal-bd" style="padding:10px; background:#1e293b; overflow:auto; display:flex; justify-content:center; align-items:center;">
-        <div style="position:relative; display:inline-block; max-width:100%; touch-action:none; user-select:none;">
+        <div id="canvasWrap" style="position:relative; display:inline-block; max-width:100%; touch-action:none; user-select:none;">
+          <div id="annotLoading" style="position:absolute; inset:0; display:none; background:rgba(15,23,42,0.85); color:#fff; align-items:center; justify-content:center; font-weight:700; z-index:10; border-radius:4px;">
+            📄 ডকুমেন্ট লোড হচ্ছে... অনুগ্রহ করে অপেক্ষা করুন
+          </div>
           <canvas id="annotCanvas" style="max-width:100%; height:auto; display:block; cursor:crosshair; background:#fff; border-radius:4px; box-shadow:0 4px 14px rgba(0,0,0,0.5);"></canvas>
         </div>
       </div>
+      
       <div class="modal-ft" style="display:flex; justify-content:space-between; align-items:center;">
         <div style="font-size:11px; color:#64748b;">
-          💡 <strong>পরামর্শ:</strong> মাউস অথবা মোবাইলে আঙুল দিয়ে টাকার অংকের ওপর টেনে বক্স আঁকুন।
+          💡 মাউস অথবা মোবাইলে আঙুল দিয়ে টেনে টাকার অংকের ওপর সার্কেল বা বক্স আঁকুন।
         </div>
         <div style="display:flex; gap:8px;">
           <button class="btn green" onclick="saveAnnotation()">✓ মার্কিং সংরক্ষণ করুন</button>
@@ -978,14 +1024,20 @@
     let lbIndex = 0;
     let lbMode = "single";
 
-    /* Annotation / Marking System State */
-    let annotTarget = null; // { type: 'voucher', index: i } or { type: 'top', index: i }
+    /* Annotation & Circling/Box System State */
+    let annotTarget = null;
     let annotImg = new Image();
     let annotBoxes = [];
     let annotColor = "#ef4444";
+    let annotShape = "circle"; // "circle" or "box"
     let isDrawing = false;
     let startX = 0, startY = 0;
     let curBox = null;
+
+    /* PDF to Canvas Annotation State */
+    let currentPdfDoc = null;
+    let currentPdfPage = 1;
+    let currentPdfTotalPages = 1;
 
     function loadDb() {
       try {
@@ -1283,7 +1335,8 @@
     }
 
     function closeModals() {
-      document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open"));
+      // Closes standard modals, leaves annotateModal alone unless specified
+      document.querySelectorAll(".modal-bg:not(#annotateModal)").forEach(m => m.classList.remove("open"));
     }
 
     function initFilters() {
@@ -1575,7 +1628,7 @@
       `;
     }
 
-    /* Officer Loan Ledger Sheet View */
+    /* Officer Loan Ledger View */
     function renderOfficerLoansView() {
       db.officerLoans = db.officerLoans || [];
       const totalLoansOut = getTotalActiveLoans();
@@ -1852,10 +1905,36 @@
       render();
     }
 
-    /* ==========================================================
-       VOUCHER MARKING / BOX ANNOTATION SYSTEM (Interactive)
-       ========================================================== */
-    function openAnnotateModal(type, index) {
+    /* =========================================================================
+       PHOTO & PDF ANNOTATION / CIRCLING / BOXING SYSTEM (Robust Implementation)
+       ========================================================================= */
+
+    function base64ToUint8Array(base64) {
+      const raw = atob(base64);
+      const uint8Array = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) {
+        uint8Array[i] = raw.charCodeAt(i);
+      }
+      return uint8Array;
+    }
+
+    async function renderPdfPageToDataUrl(pdfDoc, pageNum) {
+      const page = await pdfDoc.getPage(pageNum);
+      const unscaledViewport = page.getViewport({ scale: 1.0 });
+      const targetWidth = Math.min(1600, Math.max(1000, unscaledViewport.width * 1.6));
+      const scale = targetWidth / unscaledViewport.width;
+      const viewport = page.getViewport({ scale });
+      
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = viewport.width;
+      tempCanvas.height = viewport.height;
+      const tempCtx = tempCanvas.getContext("2d");
+      
+      await page.render({ canvasContext: tempCtx, viewport }).promise;
+      return tempCanvas.toDataURL("image/jpeg", 0.90);
+    }
+
+    async function openAnnotateModal(type, index) {
       if (!needOfficer()) return;
       annotTarget = { type, index };
       let scan = null;
@@ -1865,19 +1944,91 @@
         const topList = getTopAttachments();
         scan = topList[index];
       }
-      if (!scan || scan.type === "application/pdf") {
-        return toast("শুধুমাত্র ছবির (Image) ওপর বক্স ও মার্কিং করা সম্ভব।", "warn");
-      }
+      if (!scan) return toast("কোনো ফাইল পাওয়া যায়নি!", "warn");
 
       annotBoxes = [];
       curBox = null;
       isDrawing = false;
+      currentPdfDoc = null;
 
-      const src = scan.origUrl || scan.dataUrl;
+      const modalTitle = document.getElementById("annotModalTitle");
+      const pdfControls = document.getElementById("pdfPageControls");
+      const loadingEl = document.getElementById("annotLoading");
+      const canvas = document.getElementById("annotCanvas");
+
+      pdfControls.style.display = "none";
+      loadingEl.style.display = "flex";
+      document.getElementById("annotateModal").classList.add("open");
+
+      // Check if file is PDF (or was originally PDF)
+      const isPdf = scan.type === "application/pdf" || (scan.origPdf && scan.origPdf.startsWith("data:application/pdf"));
+      const targetUrl = scan.origPdf || scan.origUrl || scan.dataUrl;
+
+      if (isPdf && targetUrl.startsWith("data:application/pdf")) {
+        modalTitle.textContent = `পিডিএফ ভাউচার মার্ক / সার্কেল করুন — ${esc(scan.name || '')}`;
+        if (typeof pdfjsLib === "undefined") {
+          loadingEl.style.display = "none";
+          closeAnnotateModal();
+          return toast("PDF.js লাইব্রেরি লোড হতে পারেনি, অনুগ্রহ করে ইন্টারনেট চেক করুন।", "err");
+        }
+
+        try {
+          const base64Data = targetUrl.includes(",") ? targetUrl.split(",")[1] : targetUrl;
+          const pdfBytes = base64ToUint8Array(base64Data);
+          currentPdfDoc = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+          currentPdfTotalPages = currentPdfDoc.numPages;
+          currentPdfPage = 1;
+
+          if (currentPdfTotalPages > 1) {
+            pdfControls.style.display = "flex";
+            document.getElementById("pdfPageText").textContent = `১ / ${currentPdfTotalPages}`;
+          }
+
+          const pageDataUrl = await renderPdfPageToDataUrl(currentPdfDoc, currentPdfPage);
+          loadAnnotImage(pageDataUrl, () => {
+            loadingEl.style.display = "none";
+          });
+        } catch (err) {
+          console.error("PDF render error:", err);
+          loadingEl.style.display = "none";
+          closeAnnotateModal();
+          return toast("পিডিএফ লোড করা সম্ভব হয়নি: " + err.message, "err");
+        }
+      } else {
+        // Image File
+        modalTitle.textContent = `ভাউচারে টাকার অংক মার্ক / সার্কেল করুন — ${esc(scan.name || '')}`;
+        loadAnnotImage(targetUrl, () => {
+          loadingEl.style.display = "none";
+        });
+      }
+    }
+
+    async function changePdfPage(delta) {
+      if (!currentPdfDoc) return;
+      const newPage = currentPdfPage + delta;
+      if (newPage < 1 || newPage > currentPdfTotalPages) return;
+      
+      const loadingEl = document.getElementById("annotLoading");
+      loadingEl.style.display = "flex";
+      currentPdfPage = newPage;
+      document.getElementById("pdfPageText").textContent = `${currentPdfPage} / ${currentPdfTotalPages}`;
+
+      annotBoxes = [];
+      try {
+        const pageDataUrl = await renderPdfPageToDataUrl(currentPdfDoc, currentPdfPage);
+        loadAnnotImage(pageDataUrl, () => {
+          loadingEl.style.display = "none";
+        });
+      } catch (err) {
+        loadingEl.style.display = "none";
+        toast("পেজ পরিবর্তন ব্যর্থ হয়েছে।", "err");
+      }
+    }
+
+    function loadAnnotImage(src, onDone) {
       annotImg = new Image();
       annotImg.onload = () => {
         const canvas = document.getElementById("annotCanvas");
-        // Limit max dimensions for performance and crispness
         const maxDim = 1400;
         let w = annotImg.naturalWidth || annotImg.width;
         let h = annotImg.naturalHeight || annotImg.height;
@@ -1890,15 +2041,21 @@
 
         setupAnnotCanvasEvents();
         redrawAnnotCanvas();
-        document.getElementById("annotateModal").classList.add("open");
+        if (onDone) onDone();
       };
       annotImg.src = src;
     }
 
-    function setBoxColor(color, el) {
+    function setAnnotColor(color, el) {
       annotColor = color;
       document.querySelectorAll(".color-dot").forEach(d => d.classList.remove("active"));
       if (el) el.classList.add("active");
+    }
+
+    function setAnnotShape(shape) {
+      annotShape = shape;
+      document.getElementById("shapeCircleBtn").className = "shape-btn" + (shape === "circle" ? " active" : "");
+      document.getElementById("shapeBoxBtn").className = "shape-btn" + (shape === "box" ? " active" : "");
     }
 
     function undoAnnotateBox() {
@@ -1909,7 +2066,7 @@
     }
 
     function clearAnnotateBoxes() {
-      if (confirm("সব আঁকা বক্স ক্লিয়ার করবেন?")) {
+      if (confirm("সব আঁকা সার্কেল ও বক্স ক্লিয়ার করবেন?")) {
         annotBoxes = [];
         redrawAnnotCanvas();
       }
@@ -1918,6 +2075,7 @@
     function closeAnnotateModal() {
       document.getElementById("annotateModal").classList.remove("open");
       annotTarget = null;
+      currentPdfDoc = null;
     }
 
     function getCanvasCoords(e, canvas) {
@@ -1958,14 +2116,14 @@
       const y = Math.min(startY, pos.y);
       const w = Math.abs(pos.x - startX);
       const h = Math.abs(pos.y - startY);
-      curBox = { x, y, w, h, color: annotColor };
+      curBox = { x, y, w, h, color: annotColor, shape: annotShape };
       redrawAnnotCanvas();
     }
 
     function endAnnotDraw(e, canvas) {
       if (!isDrawing) return;
       isDrawing = false;
-      if (curBox && curBox.w > 6 && curBox.h > 6) {
+      if (curBox && curBox.w > 5 && curBox.h > 5) {
         annotBoxes.push(curBox);
       }
       curBox = null;
@@ -1986,46 +2144,66 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(annotImg, 0, 0, canvas.width, canvas.height);
 
-      const strokeW = Math.max(3, Math.round(canvas.width / 240));
+      const strokeW = Math.max(3, Math.round(canvas.width / 220));
 
-      const drawBox = (b) => {
-        // Semi-transparent highlight fill
-        ctx.fillStyle = hexToRgba(b.color, 0.22);
-        ctx.fillRect(b.x, b.y, b.w, b.h);
-        // Solid border
+      const drawItem = (b) => {
+        ctx.fillStyle = hexToRgba(b.color, 0.20);
         ctx.strokeStyle = b.color;
         ctx.lineWidth = strokeW;
-        ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+        if (b.shape === "circle") {
+          const cx = b.x + b.w / 2;
+          const cy = b.y + b.h / 2;
+          const rx = Math.max(1, b.w / 2);
+          const ry = Math.max(1, b.h / 2);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Box
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.strokeRect(b.x, b.y, b.w, b.h);
+        }
       };
 
-      annotBoxes.forEach(drawBox);
-      if (curBox) drawBox(curBox);
+      annotBoxes.forEach(drawItem);
+      if (curBox) drawItem(curBox);
     }
 
     function saveAnnotation() {
       if (!annotTarget) return;
       const canvas = document.getElementById("annotCanvas");
-      // Bake canvas markings into a compressed high-quality JPEG
       const markedDataUrl = canvas.toDataURL("image/jpeg", 0.88);
 
       if (annotTarget.type === "voucher") {
         const item = vDraft[annotTarget.index];
         if (item && item.scan) {
-          if (!item.scan.origUrl) item.scan.origUrl = item.scan.dataUrl;
+          if (item.scan.type === "application/pdf" || item.scan.origPdf) {
+            item.scan.origPdf = item.scan.origPdf || item.scan.dataUrl;
+          } else {
+            if (!item.scan.origUrl) item.scan.origUrl = item.scan.dataUrl;
+          }
           item.scan.dataUrl = markedDataUrl;
+          item.scan.isMarked = true;
           renderVDraft();
-          toast("ভাউচারে বক্স মার্কিং সংরক্ষিত হয়েছে। 'Save' বাটনে ক্লিক করুন।", "ok");
+          toast("ভাউচারে সফলভাবে সার্কেল/বক্স মার্ক করা হয়েছে। 'Save' বাটনে ক্লিক করুন।", "ok");
         }
       } else if (annotTarget.type === "top") {
         const topList = getTopAttachments();
         const item = topList[annotTarget.index];
         if (item) {
-          if (!item.origUrl) item.origUrl = item.dataUrl;
+          if (item.type === "application/pdf" || item.origPdf) {
+            item.origPdf = item.origPdf || item.dataUrl;
+          } else {
+            if (!item.origUrl) item.origUrl = item.dataUrl;
+          }
           item.dataUrl = markedDataUrl;
+          item.isMarked = true;
           setTopAttachments(topList);
           renderTopAttachModal();
           render();
-          toast("টপ শীট ডকুমেন্টে মার্কিং সংরক্ষিত হয়েছে।", "ok");
+          toast("টপ শীট ফাইলে সার্কেল/বক্স মার্কিং সংরক্ষিত হয়েছে।", "ok");
         }
       }
 
@@ -2204,16 +2382,14 @@
         <div class="v-card" style="grid-template-columns: 1fr auto; align-items:center;">
           <div style="display:flex; flex-direction:column; gap:2px; overflow:hidden;">
             <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              ${item.type === 'application/pdf' ? '📄' : '🖼️'} ${esc(item.name)}
+              ${item.type === 'application/pdf' ? '📄' : '🖼️'} ${esc(item.name)} ${item.isMarked ? '<span style="color:#15803d; font-size:10px;">[মার্কড]</span>' : ''}
             </div>
             <div style="font-size:11px; color:#64748b;">${item.type === 'application/pdf' ? 'PDF Document' : 'Image File'}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
             <button class="btn" onclick="openMultiViewer(getTopAttachments(), ${idx}, 'single')">View</button>
-            ${officer && item.type !== 'application/pdf' ? `
-              <button class="btn blue" onclick="openAnnotateModal('top', ${idx})">✏️ মার্ক / বক্স</button>
-            ` : ""}
             ${officer ? `
+              <button class="btn blue" onclick="openAnnotateModal('top', ${idx})">✏️ মার্ক / সার্কেল</button>
               <label class="btn" style="cursor:pointer;">
                 Re-upload
                 <input type="file" accept="image/*,application/pdf" style="display:none;" onchange="onTopAttachReupload(event, ${idx})" />
@@ -2243,7 +2419,7 @@
       for (const f of files) {
         let dataUrl, type;
         if (f.type === "application/pdf") {
-          if (f.size > 2 * 1024 * 1024) { toast(`${f.name} is larger than 2MB.`, "warn"); continue; }
+          if (f.size > 3 * 1024 * 1024) { toast(`${f.name} is larger than 3MB.`, "warn"); continue; }
           dataUrl = await readFileData(f);
           type = "application/pdf";
         } else {
@@ -2271,7 +2447,7 @@
       const current = getTopAttachments();
       let dataUrl, type;
       if (f.type === "application/pdf") {
-        if (f.size > 2 * 1024 * 1024) return toast(`${f.name} is larger than 2MB.`, "warn");
+        if (f.size > 3 * 1024 * 1024) return toast(`${f.name} is larger than 3MB.`, "warn");
         dataUrl = await readFileData(f);
         type = "application/pdf";
       } else {
@@ -2283,7 +2459,9 @@
         name: f.name,
         type: type,
         dataUrl: dataUrl,
-        origUrl: null
+        origUrl: dataUrl,
+        origPdf: type === "application/pdf" ? dataUrl : null,
+        isMarked: false
       };
       setTopAttachments(current);
       renderTopAttachModal();
@@ -2445,6 +2623,7 @@
         name: x.name || "Scanned Document",
         type: x.type || "image/jpeg",
         dataUrl: x.dataUrl,
+        origPdf: x.origPdf,
         label: x.label || x.name || "Document"
       }));
       lbIndex = Math.max(0, Math.min(startIndex, lbItems.length - 1));
@@ -2481,9 +2660,12 @@
           <div class="lb-card">
             <div class="lb-card-bar">
               <span>${esc(cur.label)}</span>
-              <span>${cur.type === 'application/pdf' ? 'PDF' : 'IMAGE'}</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${cur.origPdf ? `<a class="btn blue" href="${cur.origPdf}" download="${cur.name}.pdf" style="font-size:11px;padding:2px 6px;">📄 মূল PDF</a>` : ''}
+                <span>${cur.type === 'application/pdf' ? 'PDF' : 'IMAGE'}</span>
+              </div>
             </div>
-            ${cur.type === 'application/pdf' 
+            ${cur.type === 'application/pdf' && !cur.dataUrl.startsWith("data:image/")
               ? `<iframe src="${cur.dataUrl}"></iframe>`
               : `<img id="lbImg" src="${cur.dataUrl}" style="transform: scale(${lbScale})" />`
             }
@@ -2499,10 +2681,11 @@
             <div class="lb-card-bar">
               <span>#${i + 1}. ${esc(item.label)}</span>
               <div style="display:flex;gap:6px;">
+                ${item.origPdf ? `<a class="btn" href="${item.origPdf}" download="${item.name}.pdf" style="font-size:11px;padding:2px 6px;">📄 মূল PDF</a>` : ''}
                 <a class="btn blue" href="${item.dataUrl}" download="${item.name}">Download</a>
               </div>
             </div>
-            ${item.type === 'application/pdf' 
+            ${item.type === 'application/pdf' && !item.dataUrl.startsWith("data:image/")
               ? `<iframe src="${item.dataUrl}"></iframe>`
               : `<img src="${item.dataUrl}" style="transform: scale(${lbScale})" />`
             }
@@ -2541,6 +2724,7 @@
         name: v.scan.name || `Voucher_${v.vr}`,
         type: v.scan.type,
         dataUrl: v.scan.dataUrl,
+        origPdf: v.scan.origPdf,
         label: `${v.vr ? v.vr + ' — ' : ''}${v.note || 'Voucher Scan'}`
       }));
     }
@@ -2570,6 +2754,7 @@
         name: v.scan.name,
         type: v.scan.type,
         dataUrl: v.scan.dataUrl,
+        origPdf: v.scan.origPdf,
         label: `${v.vr ? v.vr + ' — ' : ''}${v.note || 'Voucher Scan'}`
       }));
 
@@ -2589,9 +2774,10 @@
             <label>Scanned Voucher (Img/PDF)</label>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               ${officer ? `<input type="file" accept="image/*,application/pdf" onchange="onScanPick(event,${i})"/>` : ""}
-              ${v.scan ? `<button class="btn" onclick="viewSingleDraftScan(${i})">View Scan</button>` : ""}
-              ${officer && v.scan && v.scan.type !== 'application/pdf' ? `
-                <button class="btn blue" onclick="openAnnotateModal('voucher', ${i})">✏️ মার্ক / বক্স</button>
+              ${v.scan ? `<button class="btn" onclick="viewSingleDraftScan(${i})">View</button>` : ""}
+              <!-- Works for BOTH Photos and PDFs -->
+              ${officer && v.scan ? `
+                <button class="btn blue" onclick="openAnnotateModal('voucher', ${i})">✏️ মার্ক / সার্কেল</button>
               ` : ""}
               ${officer ? `<button class="btn red" onclick="vDraft.splice(${i},1);renderVDraft()">Del</button>` : ""}
             </div>
@@ -2607,6 +2793,7 @@
         name: x.scan.name,
         type: x.scan.type,
         dataUrl: x.scan.dataUrl,
+        origPdf: x.scan.origPdf,
         label: `${x.vr ? x.vr + ' — ' : ''}${x.note || 'Voucher Scan'}`
       }));
       const curIndex = allScans.findIndex(s => s.dataUrl === v.scan.dataUrl);
@@ -2618,6 +2805,7 @@
         name: x.scan.name,
         type: x.scan.type,
         dataUrl: x.scan.dataUrl,
+        origPdf: x.scan.origPdf,
         label: `${x.vr ? x.vr + ' — ' : ''}${x.note || 'Voucher Scan'}`
       }));
       openMultiViewer(allScans, 0, "all");
@@ -2645,12 +2833,19 @@
       if (!f) return;
       let dataUrl;
       if (f.type === "application/pdf") {
-        if (f.size > 2*1024*1024) return toast("PDF max size is 2MB.", "warn");
+        if (f.size > 3*1024*1024) return toast("PDF max size is 3MB.", "warn");
         dataUrl = await readFileData(f);
       } else dataUrl = await compressImg(f);
-      vDraft[i].scan = { name:f.name, type:f.type==="application/pdf"?"application/pdf":"image/jpeg", dataUrl, origUrl: dataUrl };
+      vDraft[i].scan = { 
+        name: f.name, 
+        type: f.type === "application/pdf" ? "application/pdf" : "image/jpeg", 
+        dataUrl: dataUrl, 
+        origUrl: dataUrl,
+        origPdf: f.type === "application/pdf" ? dataUrl : null,
+        isMarked: false
+      };
       renderVDraft();
-      toast(`Attached ${f.name}. Click '✏️ মার্ক / বক্স' to highlight amount.`);
+      toast(`Attached ${f.name}. Click '✏️ মার্ক / সার্কেল' to highlight.`);
     }
 
     function saveVoucherModal() {
