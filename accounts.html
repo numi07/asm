@@ -450,7 +450,7 @@
       border-radius: 4px;
     }
 
-    /* Annotation Modal: Higher Z-Index so it appears ON TOP of Voucher Modal */
+    /* Annotation Modal: High Z-Index so it appears comfortably on top of any modal */
     #annotateModal {
       z-index: 120 !important;
       background: rgba(15,23,42,0.75) !important;
@@ -550,10 +550,10 @@
       color: #e2e8f0;
     }
 
-    /* Perfect A4 Print Constraints */
+    /* Perfect A4 Print Constraints — ZERO browser header & footer margins (No Website URL/Title on print) */
     @page { 
       size: A4 portrait; 
-      margin: 6mm 7mm; 
+      margin: 0 !important; /* Eliminates browser header (URL) and footer */
     }
     @media print {
       html, body { 
@@ -561,7 +561,8 @@
         color: #000 !important;
         margin: 0 !important;
         padding: 0 !important;
-        height: 100% !important;
+        width: 210mm !important;
+        height: 297mm !important;
       }
       .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox, .no-print, .eye-btn {
         display: none !important;
@@ -575,12 +576,12 @@
       .sheet {
         box-shadow: none !important;
         border: 1px solid #222 !important;
-        max-width: 100% !important;
-        width: 100% !important;
-        height: 283mm !important;
-        max-height: 283mm !important;
-        min-height: 0 !important;
-        padding: 4mm 6mm !important;
+        box-sizing: border-box !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        max-height: 297mm !important;
+        min-height: 297mm !important;
+        padding: 8mm 10mm !important; /* Natural internal sheet margins */
         margin: 0 !important;
         page-break-after: always !important;
         break-after: page !important;
@@ -693,7 +694,6 @@
         </div>
         
         <div style="display:flex; gap:6px; align-items:center;">
-          <!-- PDF Multi-page navigation (hidden for images) -->
           <div id="pdfPageControls" style="display:none; gap:4px; align-items:center; margin-right:6px;">
             <button class="btn" onclick="changePdfPage(-1)">◀</button>
             <span id="pdfPageText" style="font-size:11px; font-weight:700;">১/১</span>
@@ -1029,7 +1029,7 @@
     let annotImg = new Image();
     let annotBoxes = [];
     let annotColor = "#ef4444";
-    let annotShape = "circle"; // "circle" or "box"
+    let annotShape = "circle";
     let isDrawing = false;
     let startX = 0, startY = 0;
     let curBox = null;
@@ -1038,6 +1038,9 @@
     let currentPdfDoc = null;
     let currentPdfPage = 1;
     let currentPdfTotalPages = 1;
+
+    /* Last local save timestamp to avoid async overwrite */
+    let lastLocalSaveTime = 0;
 
     function loadDb() {
       try {
@@ -1057,6 +1060,7 @@
     }
 
     function saveDb(msg = "") {
+      lastLocalSaveTime = Date.now();
       try {
         localStorage.setItem(KEY, JSON.stringify(db));
         if (msg) toast(msg, "ok");
@@ -1106,6 +1110,9 @@
     }
 
     async function cloudPull(silent = false) {
+      // If user recently edited something locally, don't overwrite with stale cloud data
+      if (Date.now() - lastLocalSaveTime < 6000) return;
+
       const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/, "");
       if (!base) return;
       if (!silent) setCloudStatus("syncing");
@@ -1113,6 +1120,9 @@
         const res = await fetch(`${base}/api/load`, { cache: "no-store" });
         if (res.ok) {
           const remoteData = await res.json();
+          // Double check race condition
+          if (Date.now() - lastLocalSaveTime < 6000) return;
+
           if (remoteData && Array.isArray(remoteData.sheets) && Array.isArray(remoteData.heads)) {
             db = remoteData;
             if (!db.cfg.api || db.cfg.api.trim() === "") db.cfg.api = DEFAULT_API;
@@ -1335,7 +1345,6 @@
     }
 
     function closeModals() {
-      // Closes standard modals, leaves annotateModal alone unless specified
       document.querySelectorAll(".modal-bg:not(#annotateModal)").forEach(m => m.classList.remove("open"));
     }
 
@@ -1346,8 +1355,9 @@
       const years = [...yearSet].sort((a,b) => b - a);
       
       const cur = db.sheets.find(s => s.id === curSheetId);
-      const yVal = Number(document.getElementById("yearSel").value) || cur?.year || currentYear;
-      const mVal = document.getElementById("monthSel").value === "" ? (cur?.month ?? new Date().getMonth()) : Number(document.getElementById("monthSel").value);
+      // Prioritize active sheet's actual year and month
+      const yVal = cur ? cur.year : (Number(document.getElementById("yearSel").value) || currentYear);
+      const mVal = cur ? cur.month : (document.getElementById("monthSel").value === "" ? new Date().getMonth() : Number(document.getElementById("monthSel").value));
       
       document.getElementById("yearSel").innerHTML = years.map(y => `<option value="${y}" ${y===yVal?"selected":""}>${y}</option>`).join("");
       document.getElementById("monthSel").innerHTML = MONTHS.map((m,i) => `<option value="${i}" ${i===mVal?"selected":""}>${m}</option>`).join("");
@@ -1386,19 +1396,33 @@
       render();
     }
 
+    /* Print / PDF with Suppressed URL / Title Header */
     function printDoc(type) {
       if (view === "loans") {
         toast("লোন খাতা প্রিন্ট করা যাবে না, এটি শুধুমাত্র অফিসিয়াল ইন্টার্নাল রেকর্ড।", "warn");
         return;
       }
+
+      // Temporarily blank document.title so no website name/URL is printed by the browser
+      const origTitle = document.title;
+      document.title = "";
+
+      const restoreTitle = () => {
+        document.title = origTitle;
+        window.removeEventListener("afterprint", restoreTitle);
+      };
+      window.addEventListener("afterprint", restoreTitle);
+
       if (type === 'current') {
         if (view === 'scroll') setView('daily');
         window.print();
+        setTimeout(restoreTitle, 1200);
       } else {
         const prev = view;
         setView('scroll');
         setTimeout(() => {
           window.print();
+          setTimeout(restoreTitle, 1200);
           if (prev !== 'scroll') setView(prev);
         }, 200);
       }
@@ -1437,6 +1461,7 @@
       render();
     }
 
+    /* Edit Sheet Date: Instantly updates view without requiring page refresh */
     function editDate(id) {
       if (!needOfficer()) return;
       const s = db.sheets.find(x => x.id === id);
@@ -1454,15 +1479,26 @@
       if (isNaN(d.getTime())) {
         return toast("সঠিক তারিখ নয়!", "err");
       }
+
+      // 1. Update Sheet Object
       s.date = iso;
       s.year = d.getFullYear();
       s.month = d.getMonth();
-      
+      curSheetId = s.id;
+
+      // 2. Recompute all years so balance forward cascades correctly
       const allYears = [...new Set(db.sheets.map(x => x.year))];
       allYears.forEach(recompute);
-      
+
+      // 3. Mark last local save time to block async race conditions
+      lastLocalSaveTime = Date.now();
       saveDb(`তারিখ পরিবর্তন সম্পন্ন: ${fmtDateShort(s.date)}`);
+
+      // 4. Update dropdowns & immediate render
       initFilters();
+      document.getElementById("yearSel").value = s.year;
+      document.getElementById("monthSel").value = s.month;
+
       render();
     }
 
@@ -1583,7 +1619,6 @@
                 ${rows.join("")}
                 <tr class="sum-row"><td>&nbsp;</td><td class="num"></td><td>TOTAL COSTS</td><td></td><td class="num">${money(t.costs)}</td></tr>
                 
-                <!-- Official Ledger CASH IN HAND -->
                 <tr class="cash-row ${t.cash < 0 ? 'neg' : ''}">
                   <td>&nbsp;</td>
                   <td class="num"></td>
@@ -1595,7 +1630,6 @@
                   <td class="num">${money(t.cash)}</td>
                 </tr>
 
-                <!-- Officer-Only Loan Adjustment Row -->
                 ${officer && totalActiveLoans > 0 ? `
                 <tr class="no-print" style="background:#fffbeb; color:#92400e; font-weight:700; border-top:1px dashed #d97706; border-bottom:1px dashed #d97706;">
                   <td>&nbsp;</td>
@@ -1906,7 +1940,7 @@
     }
 
     /* =========================================================================
-       PHOTO & PDF ANNOTATION / CIRCLING / BOXING SYSTEM (Robust Implementation)
+       PHOTO & PDF ANNOTATION / CIRCLING / BOXING SYSTEM
        ========================================================================= */
 
     function base64ToUint8Array(base64) {
@@ -1954,13 +1988,11 @@
       const modalTitle = document.getElementById("annotModalTitle");
       const pdfControls = document.getElementById("pdfPageControls");
       const loadingEl = document.getElementById("annotLoading");
-      const canvas = document.getElementById("annotCanvas");
 
       pdfControls.style.display = "none";
       loadingEl.style.display = "flex";
       document.getElementById("annotateModal").classList.add("open");
 
-      // Check if file is PDF (or was originally PDF)
       const isPdf = scan.type === "application/pdf" || (scan.origPdf && scan.origPdf.startsWith("data:application/pdf"));
       const targetUrl = scan.origPdf || scan.origUrl || scan.dataUrl;
 
@@ -1995,7 +2027,6 @@
           return toast("পিডিএফ লোড করা সম্ভব হয়নি: " + err.message, "err");
         }
       } else {
-        // Image File
         modalTitle.textContent = `ভাউচারে টাকার অংক মার্ক / সার্কেল করুন — ${esc(scan.name || '')}`;
         loadAnnotImage(targetUrl, () => {
           loadingEl.style.display = "none";
@@ -2161,7 +2192,6 @@
           ctx.fill();
           ctx.stroke();
         } else {
-          // Box
           ctx.fillRect(b.x, b.y, b.w, b.h);
           ctx.strokeRect(b.x, b.y, b.w, b.h);
         }
@@ -2775,7 +2805,6 @@
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               ${officer ? `<input type="file" accept="image/*,application/pdf" onchange="onScanPick(event,${i})"/>` : ""}
               ${v.scan ? `<button class="btn" onclick="viewSingleDraftScan(${i})">View</button>` : ""}
-              <!-- Works for BOTH Photos and PDFs -->
               ${officer && v.scan ? `
                 <button class="btn blue" onclick="openAnnotateModal('voucher', ${i})">✏️ মার্ক / সার্কেল</button>
               ` : ""}
