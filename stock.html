@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASM Packall — Bonded Stock & Production</title>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BondStock" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: #cbd5e1;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+
+    header {
+      background: #0f172a; color: #fff; padding: 14px 18px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    header .sub { font-size: 12px; color: #94a3b8; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    nav {
+      display: flex; gap: 6px; overflow-x: auto; background: #fff;
+      padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    nav button {
+      border: 1px solid transparent; background: #f8fafc; color: var(--text);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap;
+    }
+    nav button.active { background: var(--primary); color: #fff; }
+
+    main { max-width: 1440px; margin: 16px auto; padding: 0 12px 60px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi .val { font-size: 22px; font-weight: 700; margin-top: 6px; color: #0f172a; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+    }
+    .card-header h2 { margin: 0; font-size: 16px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; font-weight: 600; color: #334155; }
+    .field input, .field select {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: #fff;
+    }
+    .field input:focus, .field select:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
+    .formula-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px;
+      margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+    }
+    .formula-item b { display: block; font-size: 16px; color: #1e40af; }
+
+    .btn {
+      border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600;
+      cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 4px 8px; font-size: 12px; }
+    .btn-warning { background: #d97706; color: #fff; padding: 4px 8px; font-size: 12px; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tfoot td { background: #e2e8f0; font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #e2e8f0; }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tag {
+      background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 99px;
+      padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+    }
+    .tag button {
+      border: none; background: #ef4444; color: #fff; border-radius: 50%;
+      width: 18px; height: 18px; line-height: 1; cursor: pointer; font-size: 11px; padding: 0;
+    }
+
+    .print-header, .print-signatures { display: none; }
+
+    @page { size: A4 landscape; margin: 10mm; }
+    @media print {
+      body { background: #fff; font-size: 11px; }
+      header, nav, .no-print { display: none !important; }
+      main { margin: 0; padding: 0; max-width: 100%; }
+      .card { border: none; box-shadow: none; padding: 0; margin: 0 0 12px 0; }
+      .print-header { display: block; text-align: center; margin-bottom: 12px; border-bottom: 2px solid #000; padding-bottom: 8px; }
+      .print-header h2 { margin: 0; font-size: 18px; }
+      .print-signatures { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 10px; }
+      .sig { border-top: 1px solid #000; width: 180px; text-align: center; padding-top: 4px; font-weight: 600; }
+      table { font-size: 10px; }
+      th, td { padding: 4px 5px; border: 1px solid #444; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="no-print">
+  <div>
+    <h1>ASM Packall Export Industry Ltd.</h1>
+    <div class="sub">Bonded Warehouse Inventory & Self Production System (Single-File A4 Ready)</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline" onclick="exportBackup()">⬇ Backup JSON</button>
+    <label class="btn btn-outline" style="cursor:pointer;">
+      ⬆ Restore JSON
+      <input type="file" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </label>
+    <button class="btn btn-success" onclick="window.print()">🖨 Print / PDF (A4)</button>
+  </div>
+</header>
+
+<nav class="no-print">
+  <button class="active" onclick="switchTab('dashboard', this)">Dashboard</button>
+  <button onclick="switchTab('import', this)">Import (Bond & Stock)</button>
+  <button onclick="switchTab('self', this)">Self (Production)</button>
+  <button onclick="switchTab('export', this)">Export (Bond & Logistics)</button>
+  <button onclick="switchTab('reports', this)">Reports & 30 June</button>
+  <button onclick="switchTab('items', this)">Items Manager</button>
+</nav>
+
+<main>
+  <div class="print-header">
+    <h2>ASM Packall Export Industry Ltd.</h2>
+    <p id="printReportTitle" style="margin:4px 0 0;">Bonded Warehouse Inventory Statement</p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="tab-panel active">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Import Item-Wise Summary (Head Wise)</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('itemSummaryTable', 'Import_Item_Summary')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="itemSummaryTable">
+          <thead>
+            <tr>
+              <th>Import Item Head</th>
+              <th class="num">Total Entries (B/E)</th>
+              <th class="num">Total Imported (Kg)</th>
+              <th class="num">Total Used / Export (Kg)</th>
+              <th class="num">Balance Stock (Kg)</th>
+              <th class="num">Import Value (USD)</th>
+            </tr>
+          </thead>
+          <tbody id="itemSummaryBody"></tbody>
+          <tfoot id="itemSummaryFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>B/E (C ***) Wise Live Stock Balance</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('beBalanceTable', 'BE_Stock_Balance')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="beBalanceTable">
+          <thead>
+            <tr>
+              <th>B/E No</th><th>LC No</th><th>Item Name</th>
+              <th class="num">Imported (Kg)</th><th class="num">Used / Exported (Kg)</th><th class="num">Balance (Kg)</th>
+            </tr>
+          </thead>
+          <tbody id="beBalanceBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPORT TAB -->
+  <section id="import" class="tab-panel">
+    <div class="card no-print">
+      <div class="card-header"><h2 id="importFormTitle">Add Import Entry</h2></div>
+      <form id="importForm" onsubmit="saveImport(event)">
+        <input type="hidden" id="impEditId" />
+        <div class="form-grid">
+          <div class="field"><label>Bond Register Page No</label><input id="impBondPage" placeholder="e.g. 12" /></div>
+          <div class="field"><label>In Bond Date *</label><input id="impDate" type="date" required /></div>
+          <div class="field"><label>LC No & Date *</label><input id="impLC" placeholder="LC-123 / 2026-01-10" required /></div>
+          <div class="field"><label>Bank Name</label><input id="impBank" placeholder="e.g. Prime Bank" /></div>
+          <div class="field"><label>Invoice No & Date</label><input id="impInv" placeholder="INV-001" /></div>
+          <div class="field"><label>B/E No & Date (C ***) *</label><input id="impBE" placeholder="C 12345 / 2026-01-15" required /></div>
+          <div class="field"><label>IP No & Date</label><input id="impIP" placeholder="IP-09" /></div>
+          <div class="field">
+            <label>Item Name (Import) *</label>
+            <select id="impItem" required></select>
+          </div>
+          <div class="field"><label>Size (multiple allowed)</label><input id="impSize" placeholder="20*30, 22*32" /></div>
+          <div class="field"><label>Pkt.</label><input id="impPkt" type="number" step="0.01" value="0" /></div>
+          <div class="field"><label>Roll</label><input id="impRoll" type="number" step="0.01" value="0" /></div>
+          <div class="field"><label>Qty (Kg) *</label><input id="impQty" type="number" step="0.001" required /></div>
+          <div class="field"><label>Value (USD)</label><input id="impVal" type="number" step="0.01" value="0" /></div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button type="submit" class="btn btn-primary">Save Import</button>
+          <button type="button" class="btn btn-outline" onclick="resetImportForm()">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card no-print">
+      <div class="form-grid" style="align-items:end;">
+        <div class="field">
+          <label>Filter Import Statement by Item Head</label>
+          <select id="impFilterItem" onchange="renderAll()"></select>
+        </div>
+        <div class="field">
+          <label>Search B/E or LC</label>
+          <input id="impFilterSearch" placeholder="Type B/E or LC..." oninput="renderAll()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Import — Bond Statement</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('impBondTable', 'Import_Bond_Statement')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="impBondTable">
+          <thead>
+            <tr>
+              <th>SL</th><th>Bond Page</th><th>In Bond Date</th><th>LC No & Date</th><th>Bank Name</th>
+              <th>Invoice No & Date</th><th>B/E No & Date</th><th>IP No & Date</th><th>Item Name</th>
+              <th class="num">Qty (Kg)</th><th class="num">Value (USD)</th><th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="impBondBody"></tbody>
+          <tfoot id="impBondFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Import — Stock Statement</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('impStockTable', 'Import_Stock_Statement')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="impStockTable">
+          <thead>
+            <tr>
+              <th>SL</th><th>In Bond Date</th><th>LC No & Date</th><th>Bank Name</th>
+              <th>B/E No & Date</th><th>Item Name</th><th>Size</th><th class="num">Pkt.</th>
+              <th class="num">Roll</th><th class="num">Qty (Kg)</th><th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="impStockBody"></tbody>
+          <tfoot id="impStockFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SELF TAB -->
+  <section id="self" class="tab-panel">
+    <div class="kpi-grid" id="selfKpi"></div>
+    <div class="card no-print">
+      <div class="card-header"><h2>Self Production Entry (Silicon Coated + Cast Coated + Glue/Adhesive → Finished Self)</h2></div>
+      <form id="prodForm" onsubmit="saveProduction(event)">
+        <div class="form-grid">
+          <div class="field"><label>Production Date *</label><input id="prodDate" type="date" required /></div>
+          <div class="field"><label>Silicon Coated Paper B/E *</label><select id="prodSiBE" required></select></div>
+          <div class="field"><label>Cast Coated Paper B/E *</label><select id="prodCaBE" required></select></div>
+          <div class="field"><label>Glue/ Adhesive B/E *</label><select id="prodGlBE" required></select></div>
+          <div class="field"><label>Silicon GSM</label><input id="prodSiGSM" type="number" step="0.01" value="85" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Cast GSM</label><input id="prodCaGSM" type="number" step="0.01" value="75" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Length (inch)</label><input id="prodL" type="number" step="0.01" value="20" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Width (inch)</label><input id="prodW" type="number" step="0.01" value="30" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Sheets / Pkt</label><input id="prodSheets" type="number" step="1" value="200" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Physical Pkt Wt (Kg)</label><input id="prodPktWt" type="number" step="0.001" value="13.61" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Total Packets Produced *</label><input id="prodPkts" type="number" step="0.01" value="1" oninput="calcSelfFormula()" required /></div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-item">Silicon / Pkt <b id="fSiPkt">6.580 Kg</b></div>
+          <div class="formula-item">Cast / Pkt <b id="fCaPkt">5.806 Kg</b></div>
+          <div class="formula-item">Glue / Pkt <b id="fGlPkt">1.224 Kg</b></div>
+          <div class="formula-item">Total Silicon Deduct <b id="fSiTot">6.580 Kg</b></div>
+          <div class="formula-item">Total Cast Deduct <b id="fCaTot">5.806 Kg</b></div>
+          <div class="formula-item">Total Glue Deduct <b id="fGlTot">1.224 Kg</b></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Add Production & Deduct Raw Stock</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Self Production History</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('prodTable', 'Self_Production_Log')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="prodTable">
+          <thead>
+            <tr>
+              <th>Date</th><th>Size / Sheets</th><th class="num">Pkts</th><th class="num">Total Wt (Kg)</th>
+              <th>Silicon Coated (B/E / Kg)</th><th>Cast Coated (B/E / Kg)</th><th>Glue/ Adhesive (B/E / Kg)</th><th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="prodBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPORT TAB -->
+  <section id="export" class="tab-panel">
+    <div class="card no-print">
+      <div class="card-header"><h2 id="exportFormTitle">Add Export Entry</h2></div>
+      <form id="exportForm" onsubmit="saveExport(event)">
+        <input type="hidden" id="expEditId" />
+        <div class="form-grid">
+          <div class="field"><label>Export Date *</label><input id="expDate" type="date" required /></div>
+          <div class="field"><label>LC No & Date</label><input id="expLC" placeholder="EXP-LC-01" /></div>
+          <div class="field"><label>Invoice No & Date</label><input id="expInv" placeholder="EXP-INV-01" /></div>
+          <div class="field"><label>B/E No (Bill of Export) & Date</label><input id="expBE" placeholder="C 99881" /></div>
+          <div class="field">
+            <label>Item Name (Export) *</label>
+            <select id="expItem" required></select>
+          </div>
+          <div class="field">
+            <label>Deduct From Import B/E (Optional)</label>
+            <select id="expLinkBE"></select>
+          </div>
+          <div class="field"><label>Qty (Kg) *</label><input id="expQty" type="number" step="0.001" required /></div>
+          <div class="field"><label>Value (USD)</label><input id="expVal" type="number" step="0.01" value="0" /></div>
+          <div class="field"><label>Truck No</label><input id="expTruck" placeholder="Dhaka Metro-T 11-2233" /></div>
+          <div class="field"><label>Truck Fare</label><input id="expFare" type="number" step="0.01" value="0" /></div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button type="submit" class="btn btn-primary">Save Export</button>
+          <button type="button" class="btn btn-outline" onclick="resetExportForm()">Clear</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Export — Bond Statement</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('expBondTable', 'Export_Bond_Statement')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="expBondTable">
+          <thead>
+            <tr>
+              <th>Export Date</th><th>LC No & Date</th><th>Invoice No & Date</th><th>B/E No & Date</th>
+              <th>Item Name (Export)</th><th class="num">Qty (Kg)</th><th class="num">Value (USD)</th><th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="expBondBody"></tbody>
+          <tfoot id="expBondFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Export — Logistics / Truck Statement</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('expLogTable', 'Export_Logistics_Statement')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="expLogTable">
+          <thead>
+            <tr>
+              <th>Export Date</th><th>Truck No</th><th>Item Name (Export)</th>
+              <th class="num">Qty (Kg)</th><th class="num">Truck Fare</th><th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="expLogBody"></tbody>
+          <tfoot id="expLogFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORTS & 30 JUNE CLOSING -->
+  <section id="reports" class="tab-panel">
+    <div class="card no-print">
+      <div class="card-header"><h2>Date-to-Date & 30 June Fiscal Year Filter</h2></div>
+      <div class="form-grid">
+        <div class="field"><label>From Date</label><input id="repFrom" type="date" /></div>
+        <div class="field"><label>To Date</label><input id="repTo" type="date" /></div>
+        <div class="field">
+          <label>Quick Fiscal Year (Ends 30 June)</label>
+          <select id="repFY" onchange="applyFiscalYear()">
+            <option value="">-- Select FY --</option>
+            <option value="2025">FY 2024–2025 (Ending 30 Jun 2025)</option>
+            <option value="2026">FY 2025–2026 (Ending 30 Jun 2026)</option>
+            <option value="2027">FY 2026–2027 (Ending 30 Jun 2027)</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button class="btn btn-primary" onclick="renderReports()">Generate Statement</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 id="repTitle">Import Item-Wise Stock Summary Statement</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('repTable', 'Stock_Summary_Statement')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="repTable">
+          <thead>
+            <tr>
+              <th>Item Head</th>
+              <th class="num">Opening Stock (Kg)</th>
+              <th class="num">Period Import (Kg)</th>
+              <th class="num">Period Used / Export (Kg)</th>
+              <th class="num">Closing Balance (Kg)</th>
+            </tr>
+          </thead>
+          <tbody id="repBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ITEMS MANAGER TAB -->
+  <section id="items" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><h2>Import Items Manager</h2></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="newImpItem" placeholder="Add new import item..." style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:240px;" />
+        <button class="btn btn-primary" onclick="addCustomItem('import')">+ Add Import Item</button>
+      </div>
+      <div class="tag-list" id="impItemTags"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>Export Items Manager</h2></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input id="newExpItem" placeholder="Add new export item..." style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:240px;" />
+        <button class="btn btn-primary" onclick="addCustomItem('export')">+ Add Export Item</button>
+      </div>
+      <div class="tag-list" id="expItemTags"></div>
+    </div>
+  </section>
+
+  <div class="print-signatures">
+    <div class="sig">Prepared By</div>
+    <div class="sig">Store In-Charge</div>
+    <div class="sig">Authorized Signature</div>
+  </div>
+</main>
+
+<script>
+  const DEFAULT_IMP_ITEMS = [
+    'Duplex Board', 'Printing Paper', 'Cast Coated Paper', 'Silicon Coated Paper',
+    'Glue/ Adhesive', 'White Release Paper', 'Art Paper', 'C2S Paper',
+    'Self Adhesiver Paper', 'Art Card', 'Card Board'
+  ];
+  const DEFAULT_EXP_ITEMS = [
+    'Sticker Paper', 'Sticker', 'Label', 'Label Paper', 'Paper Label',
+    'Back Board', 'Size Tag', 'Price Tag', 'Hang Tag', 'Neck Board', 'Self (Finished)'
+  ];
+
+  // Inline PWA Manifest & SW
+  (function setupInlinePWA() {
+    const scope = location.pathname.endsWith('/') ? location.pathname : location.pathname.replace(/[^/]+$/, '');
+    const manifest = {
+      name: 'ASM Packall Bonded Stock', short_name: 'BondStock',
+      start_url: scope || '/stock/', scope: scope || '/stock/',
+      display: 'standalone', background_color: '#0f172a', theme_color: '#2563eb',
+      icons: [{ src: 'https://cdn-icons-png.flaticon.com/512/2897/2897785.png', sizes: '512x512', type: 'image/png' }]
+    };
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+    document.head.appendChild(link);
+  })();
+
+  const KEY = 'asm_bonded_stock_v2';
+  let db = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+    imports: [], productions: [], exports: [],
+    importItems: [...DEFAULT_IMP_ITEMS],
+    exportItems: [...DEFAULT_EXP_ITEMS]
+  };
+  if (!db.importItems) db.importItems = [...DEFAULT_IMP_ITEMS];
+  if (!db.exportItems) db.exportItems = [...DEFAULT_EXP_ITEMS];
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('impDate').value = today;
+  document.getElementById('prodDate').value = today;
+  document.getElementById('expDate').value = today;
+
+  function persist() {
+    localStorage.setItem(KEY, JSON.stringify(db));
+    renderAll();
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // --- CUSTOM ITEMS ---
+  function addCustomItem(type) {
+    const input = document.getElementById(type === 'import' ? 'newImpItem' : 'newExpItem');
+    const name = input.value.trim();
+    if (!name) return;
+    const arr = type === 'import' ? db.importItems : db.exportItems;
+    if (!arr.includes(name)) arr.push(name);
+    input.value = '';
+    persist();
+  }
+
+  function removeCustomItem(type, name) {
+    if (!confirm(`Remove "${name}" from list?`)) return;
+    if (type === 'import') db.importItems = db.importItems.filter(x => x !== name);
+    else db.exportItems = db.exportItems.filter(x => x !== name);
+    persist();
+  }
+
+  function populateItemDropdowns() {
+    const impSel = document.getElementById('impItem');
+    const curImp = impSel.value;
+    impSel.innerHTML = db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
+    if (curImp && db.importItems.includes(curImp)) impSel.value = curImp;
+
+    const filterSel = document.getElementById('impFilterItem');
+    const curF = filterSel.value;
+    filterSel.innerHTML = `<option value="">-- All Import Items --</option>` + db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
+    filterSel.value = curF;
+
+    const expSel = document.getElementById('expItem');
+    const curExp = expSel.value;
+    expSel.innerHTML = db.exportItems.map(i => `<option value="${i}">${i}</option>`).join('');
+    if (curExp && db.exportItems.includes(curExp)) expSel.value = curExp;
+
+    document.getElementById('impItemTags').innerHTML = db.importItems.map(i =>
+      `<span class="tag">${i} <button onclick="removeCustomItem('import', '${i.replace(/'/g, "\\'")}')">×</button></span>`
+    ).join('');
+    document.getElementById('expItemTags').innerHTML = db.exportItems.map(i =>
+      `<span class="tag">${i} <button onclick="removeCustomItem('export', '${i.replace(/'/g, "\\'")}')">×</button></span>`
+    ).join('');
+  }
+
+  // --- SELF FORMULA ---
+  function calcSelfFormula() {
+    const siGsm = parseFloat(document.getElementById('prodSiGSM').value) || 0;
+    const caGsm = parseFloat(document.getElementById('prodCaGSM').value) || 0;
+    const L = parseFloat(document.getElementById('prodL').value) || 0;
+    const W = parseFloat(document.getElementById('prodW').value) || 0;
+    const sheets = parseFloat(document.getElementById('prodSheets').value) || 0;
+    const pktWt = parseFloat(document.getElementById('prodPktWt').value) || 0;
+    const pkts = parseFloat(document.getElementById('prodPkts').value) || 0;
+
+    const siPerPkt = (siGsm * L * W * sheets) / 1550000;
+    const caPerPkt = (caGsm * L * W * sheets) / 1550000;
+    const glPerPkt = Math.max(0, pktWt - (siPerPkt + caPerPkt));
+
+    document.getElementById('fSiPkt').textContent = siPerPkt.toFixed(3) + ' Kg';
+    document.getElementById('fCaPkt').textContent = caPerPkt.toFixed(3) + ' Kg';
+    document.getElementById('fGlPkt').textContent = glPerPkt.toFixed(3) + ' Kg';
+    document.getElementById('fSiTot').textContent = (siPerPkt * pkts).toFixed(3) + ' Kg';
+    document.getElementById('fCaTot').textContent = (caPerPkt * pkts).toFixed(3) + ' Kg';
+    document.getElementById('fGlTot').textContent = (glPerPkt * pkts).toFixed(3) + ' Kg';
+
+    return { siPerPkt, caPerPkt, glPerPkt, siTot: siPerPkt * pkts, caTot: caPerPkt * pkts, glTot: glPerPkt * pkts, totalWt: pktWt * pkts };
+  }
+
+  // --- IMPORT CRUD ---
+  function saveImport(e) {
+    e.preventDefault();
+    const editId = document.getElementById('impEditId').value;
+    const rec = {
+      id: editId || 'IMP_' + Date.now(),
+      bondPage: document.getElementById('impBondPage').value.trim(),
+      date: document.getElementById('impDate').value,
+      lc: document.getElementById('impLC').value.trim(),
+      bank: document.getElementById('impBank').value.trim(),
+      inv: document.getElementById('impInv').value.trim(),
+      be: document.getElementById('impBE').value.trim(),
+      ip: document.getElementById('impIP').value.trim(),
+      item: document.getElementById('impItem').value,
+      size: document.getElementById('impSize').value.trim(),
+      pkt: parseFloat(document.getElementById('impPkt').value) || 0,
+      roll: parseFloat(document.getElementById('impRoll').value) || 0,
+      qty: parseFloat(document.getElementById('impQty').value) || 0,
+      val: parseFloat(document.getElementById('impVal').value) || 0
+    };
+    if (editId) {
+      const i = db.imports.findIndex(x => x.id === editId);
+      if (i > -1) db.imports[i] = rec;
+    } else db.imports.push(rec);
+    resetImportForm();
+    persist();
+  }
+
+  function editImport(id) {
+    const x = db.imports.find(r => r.id === id);
+    if (!x) return;
+    document.getElementById('impEditId').value = x.id;
+    document.getElementById('impBondPage').value = x.bondPage;
+    document.getElementById('impDate').value = x.date;
+    document.getElementById('impLC').value = x.lc;
+    document.getElementById('impBank').value = x.bank;
+    document.getElementById('impInv').value = x.inv;
+    document.getElementById('impBE').value = x.be;
+    document.getElementById('impIP').value = x.ip;
+    document.getElementById('impItem').value = x.item;
+    document.getElementById('impSize').value = x.size;
+    document.getElementById('impPkt').value = x.pkt;
+    document.getElementById('impRoll').value = x.roll;
+    document.getElementById('impQty').value = x.qty;
+    document.getElementById('impVal').value = x.val;
+    document.getElementById('importFormTitle').textContent = 'Edit Import Entry';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteImport(id) {
+    if (confirm('Delete this import entry?')) {
+      db.imports = db.imports.filter(r => r.id !== id);
+      persist();
+    }
+  }
+
+  function resetImportForm() {
+    document.getElementById('importForm').reset();
+    document.getElementById('impEditId').value = '';
+    document.getElementById('impDate').value = today;
+    document.getElementById('importFormTitle').textContent = 'Add Import Entry';
+  }
+
+  // --- PRODUCTION CRUD ---
+  function saveProduction(e) {
+    e.preventDefault();
+    const f = calcSelfFormula();
+    const pkts = parseFloat(document.getElementById('prodPkts').value) || 0;
+    db.productions.push({
+      id: 'PRD_' + Date.now(),
+      date: document.getElementById('prodDate').value,
+      siBE: document.getElementById('prodSiBE').value,
+      caBE: document.getElementById('prodCaBE').value,
+      glBE: document.getElementById('prodGlBE').value,
+      size: `${document.getElementById('prodL').value}*${document.getElementById('prodW').value}`,
+      sheets: document.getElementById('prodSheets').value,
+      pkts, totalWt: f.totalWt, siKg: f.siTot, caKg: f.caTot, glKg: f.glTot
+    });
+    persist();
+  }
+
+  function deleteProduction(id) {
+    if (confirm('Delete this production entry?')) {
+      db.productions = db.productions.filter(r => r.id !== id);
+      persist();
+    }
+  }
+
+  // --- EXPORT CRUD ---
+  function saveExport(e) {
+    e.preventDefault();
+    const editId = document.getElementById('expEditId').value;
+    const rec = {
+      id: editId || 'EXP_' + Date.now(),
+      date: document.getElementById('expDate').value,
+      lc: document.getElementById('expLC').value.trim(),
+      inv: document.getElementById('expInv').value.trim(),
+      be: document.getElementById('expBE').value.trim(),
+      item: document.getElementById('expItem').value,
+      linkBE: document.getElementById('expLinkBE').value,
+      qty: parseFloat(document.getElementById('expQty').value) || 0,
+      val: parseFloat(document.getElementById('expVal').value) || 0,
+      truck: document.getElementById('expTruck').value.trim(),
+      fare: parseFloat(document.getElementById('expFare').value) || 0
+    };
+    if (editId) {
+      const i = db.exports.findIndex(x => x.id === editId);
+      if (i > -1) db.exports[i] = rec;
+    } else db.exports.push(rec);
+    resetExportForm();
+    persist();
+  }
+
+  function editExport(id) {
+    const x = db.exports.find(r => r.id === id);
+    if (!x) return;
+    document.getElementById('expEditId').value = x.id;
+    document.getElementById('expDate').value = x.date;
+    document.getElementById('expLC').value = x.lc;
+    document.getElementById('expInv').value = x.inv;
+    document.getElementById('expBE').value = x.be;
+    document.getElementById('expItem').value = x.item;
+    document.getElementById('expLinkBE').value = x.linkBE || '';
+    document.getElementById('expQty').value = x.qty;
+    document.getElementById('expVal').value = x.val;
+    document.getElementById('expTruck').value = x.truck;
+    document.getElementById('expFare').value = x.fare;
+    document.getElementById('exportFormTitle').textContent = 'Edit Export Entry';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteExport(id) {
+    if (confirm('Delete this export entry?')) {
+      db.exports = db.exports.filter(r => r.id !== id);
+      persist();
+    }
+  }
+
+  function resetExportForm() {
+    document.getElementById('exportForm').reset();
+    document.getElementById('expEditId').value = '';
+    document.getElementById('expDate').value = today;
+    document.getElementById('exportFormTitle').textContent = 'Add Export Entry';
+  }
+
+  function populateBESelects() {
+    const si = [], ca = [], gl = [], all = [];
+    db.imports.forEach(i => {
+      all.push(`${i.be}||${i.item}`);
+      if (i.item.toLowerCase().includes('silicon')) si.push(i.be);
+      if (i.item.toLowerCase().includes('cast')) ca.push(i.be);
+      if (i.item.toLowerCase().includes('glue')) gl.push(i.be);
+    });
+    const fill = (id, list) => {
+      const sel = document.getElementById(id);
+      const u = [...new Set(list)];
+      sel.innerHTML = u.length ? u.map(b => `<option value="${b}">${b}</option>`).join('') : `<option value="">No B/E yet</option>`;
+    };
+    fill('prodSiBE', si);
+    fill('prodCaBE', ca);
+    fill('prodGlBE', gl);
+
+    const expLink = document.getElementById('expLinkBE');
+    expLink.innerHTML = `<option value="">-- None / Finished Stock --</option>` +
+      [...new Set(all)].map(k => {
+        const [be, item] = k.split('||');
+        return `<option value="${k}">${be} (${item})</option>`;
+      }).join('');
+  }
+
+  function renderAll() {
+    populateItemDropdowns();
+    populateBESelects();
+    calcSelfFormula();
+
+    const totImpKg = db.imports.reduce((s, x) => s + x.qty, 0);
+    const totImpUsd = db.imports.reduce((s, x) => s + x.val, 0);
+    const totExpKg = db.exports.reduce((s, x) => s + x.qty, 0);
+    const totExpUsd = db.exports.reduce((s, x) => s + x.val, 0);
+    const selfProdPkts = db.productions.reduce((s, x) => s + x.pkts, 0);
+    const selfProdKg = db.productions.reduce((s, x) => s + x.totalWt, 0);
+    const selfExpKg = db.exports.filter(x => x.item === 'Self (Finished)').reduce((s, x) => s + x.qty, 0);
+    const selfBalKg = selfProdKg - selfExpKg;
+
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi"><div class="label">Total Import</div><div class="val">${totImpKg.toFixed(2)} Kg</div><div class="sub">$${totImpUsd.toFixed(2)} USD</div></div>
+      <div class="kpi"><div class="label">Total Export</div><div class="val">${totExpKg.toFixed(2)} Kg</div><div class="sub">$${totExpUsd.toFixed(2)} USD</div></div>
+      <div class="kpi"><div class="label">Self Finished Balance</div><div class="val">${selfBalKg.toFixed(2)} Kg</div><div class="sub">Produced: ${selfProdPkts.toFixed(1)} Pkt</div></div>
+      <div class="kpi"><div class="label">Import Heads</div><div class="val">${db.importItems.length}</div><div class="sub">Active Item Categories</div></div>
+    `;
+
+    document.getElementById('selfKpi').innerHTML = `
+      <div class="kpi"><div class="label">Self Produced</div><div class="val">${selfProdKg.toFixed(3)} Kg</div><div class="sub">${selfProdPkts.toFixed(1)} Packets</div></div>
+      <div class="kpi"><div class="label">Self Exported</div><div class="val">${selfExpKg.toFixed(3)} Kg</div></div>
+      <div class="kpi"><div class="label">Self Finished Balance</div><div class="val">${selfBalKg.toFixed(3)} Kg</div></div>
+    `;
+
+    // Item-wise Summary
+    let sumEntries = 0, sumImp = 0, sumUsed = 0, sumUsd = 0;
+    document.getElementById('itemSummaryBody').innerHTML = db.importItems.map(item => {
+      const imps = db.imports.filter(i => i.item === item);
+      const impKg = imps.reduce((s, x) => s + x.qty, 0);
+      const impUsd = imps.reduce((s, x) => s + x.val, 0);
+      let used = 0;
+      if (item === 'Silicon Coated Paper') used += db.productions.reduce((s, p) => s + p.siKg, 0);
+      if (item === 'Cast Coated Paper') used += db.productions.reduce((s, p) => s + p.caKg, 0);
+      if (item === 'Glue/ Adhesive') used += db.productions.reduce((s, p) => s + p.glKg, 0);
+      db.exports.forEach(e => { if (e.linkBE && e.linkBE.endsWith('||' + item)) used += e.qty; });
+      const bal = impKg - used;
+      sumEntries += imps.length; sumImp += impKg; sumUsed += used; sumUsd += impUsd;
+      return `<tr>
+        <td><b>${item}</b></td>
+        <td class="num">${imps.length}</td>
+        <td class="num">${impKg.toFixed(3)}</td>
+        <td class="num">${used.toFixed(3)}</td>
+        <td class="num"><b>${bal.toFixed(3)}</b></td>
+        <td class="num">${impUsd.toFixed(2)}</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('itemSummaryFoot').innerHTML = `<tr>
+      <td>TOTAL</td><td class="num">${sumEntries}</td><td class="num">${sumImp.toFixed(3)}</td>
+      <td class="num">${sumUsed.toFixed(3)}</td><td class="num">${(sumImp - sumUsed).toFixed(3)}</td><td class="num">${sumUsd.toFixed(2)}</td>
+    </tr>`;
+
+    // B/E Balance Table
+    const beMap = {};
+    db.imports.forEach(i => {
+      const k = `${i.be}||${i.item}`;
+      if (!beMap[k]) beMap[k] = { be: i.be, lc: i.lc, item: i.item, imp: 0, used: 0 };
+      beMap[k].imp += i.qty;
+    });
+    db.productions.forEach(p => {
+      if (beMap[`${p.siBE}||Silicon Coated Paper`]) beMap[`${p.siBE}||Silicon Coated Paper`].used += p.siKg;
+      if (beMap[`${p.caBE}||Cast Coated Paper`]) beMap[`${p.caBE}||Cast Coated Paper`].used += p.caKg;
+      if (beMap[`${p.glBE}||Glue/ Adhesive`]) beMap[`${p.glBE}||Glue/ Adhesive`].used += p.glKg;
+    });
+    db.exports.forEach(e => { if (e.linkBE && beMap[e.linkBE]) beMap[e.linkBE].used += e.qty; });
+    document.getElementById('beBalanceBody').innerHTML = Object.values(beMap).map(r => `
+      <tr>
+        <td><b>${r.be}</b></td><td>${r.lc}</td><td><span class="badge">${r.item}</span></td>
+        <td class="num">${r.imp.toFixed(3)}</td><td class="num">${r.used.toFixed(3)}</td>
+        <td class="num"><b>${(r.imp - r.used).toFixed(3)}</b></td>
+      </tr>`).join('');
+
+    // Filtered Imports
+    const fItem = document.getElementById('impFilterItem').value;
+    const fSearch = (document.getElementById('impFilterSearch').value || '').toLowerCase();
+    const filteredImps = db.imports.filter(x =>
+      (!fItem || x.item === fItem) &&
+      (!fSearch || x.be.toLowerCase().includes(fSearch) || x.lc.toLowerCase().includes(fSearch))
+    );
+    const fQty = filteredImps.reduce((s, x) => s + x.qty, 0);
+    const fVal = filteredImps.reduce((s, x) => s + x.val, 0);
+    const fPkt = filteredImps.reduce((s, x) => s + x.pkt, 0);
+    const fRoll = filteredImps.reduce((s, x) => s + x.roll, 0);
+
+    document.getElementById('impBondBody').innerHTML = filteredImps.map((x, i) => `
+      <tr>
+        <td>${i + 1}</td><td>${x.bondPage}</td><td>${x.date}</td><td>${x.lc}</td><td>${x.bank}</td>
+        <td>${x.inv}</td><td><b>${x.be}</b></td><td>${x.ip}</td><td>${x.item}</td>
+        <td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.val.toFixed(2)}</td>
+        <td class="no-print">
+          <button class="btn btn-warning" onclick="editImport('${x.id}')">Edit</button>
+          <button class="btn btn-danger" onclick="deleteImport('${x.id}')">Del</button>
+        </td>
+      </tr>`).join('');
+    document.getElementById('impBondFoot').innerHTML = `<tr><td colspan="9">TOTAL</td><td class="num">${fQty.toFixed(3)}</td><td class="num">${fVal.toFixed(2)}</td><td class="no-print"></td></tr>`;
+
+    document.getElementById('impStockBody').innerHTML = filteredImps.map((x, i) => `
+      <tr>
+        <td>${i + 1}</td><td>${x.date}</td><td>${x.lc}</td><td>${x.bank}</td>
+        <td><b>${x.be}</b></td><td>${x.item}</td><td>${x.size}</td>
+        <td class="num">${x.pkt}</td><td class="num">${x.roll}</td><td class="num">${x.qty.toFixed(3)}</td>
+        <td class="no-print">
+          <button class="btn btn-warning" onclick="editImport('${x.id}')">Edit</button>
+          <button class="btn btn-danger" onclick="deleteImport('${x.id}')">Del</button>
+        </td>
+      </tr>`).join('');
+    document.getElementById('impStockFoot').innerHTML = `<tr><td colspan="7">TOTAL</td><td class="num">${fPkt.toFixed(2)}</td><td class="num">${fRoll.toFixed(2)}</td><td class="num">${fQty.toFixed(3)}</td><td class="no-print"></td></tr>`;
+
+    // Production
+    document.getElementById('prodBody').innerHTML = db.productions.map(p => `
+      <tr>
+        <td>${p.date}</td><td>${p.size} (${p.sheets} sh)</td><td class="num">${p.pkts}</td>
+        <td class="num"><b>${p.totalWt.toFixed(3)}</b></td>
+        <td>${p.siBE} / ${p.siKg.toFixed(3)} Kg</td>
+        <td>${p.caBE} / ${p.caKg.toFixed(3)} Kg</td>
+        <td>${p.glBE} / ${p.glKg.toFixed(3)} Kg</td>
+        <td class="no-print"><button class="btn btn-danger" onclick="deleteProduction('${p.id}')">Del</button></td>
+      </tr>`).join('');
+
+    // Export
+    const eQty = db.exports.reduce((s, x) => s + x.qty, 0);
+    const eVal = db.exports.reduce((s, x) => s + x.val, 0);
+    const eFare = db.exports.reduce((s, x) => s + x.fare, 0);
+
+    document.getElementById('expBondBody').innerHTML = db.exports.map(x => `
+      <tr>
+        <td>${x.date}</td><td>${x.lc}</td><td>${x.inv}</td><td>${x.be}</td><td>${x.item}</td>
+        <td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.val.toFixed(2)}</td>
+        <td class="no-print">
+          <button class="btn btn-warning" onclick="editExport('${x.id}')">Edit</button>
+          <button class="btn btn-danger" onclick="deleteExport('${x.id}')">Del</button>
+        </td>
+      </tr>`).join('');
+    document.getElementById('expBondFoot').innerHTML = `<tr><td colspan="5">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eVal.toFixed(2)}</td><td class="no-print"></td></tr>`;
+
+    document.getElementById('expLogBody').innerHTML = db.exports.map(x => `
+      <tr>
+        <td>${x.date}</td><td>${x.truck}</td><td>${x.item}</td>
+        <td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.fare.toFixed(2)}</td>
+        <td class="no-print">
+          <button class="btn btn-warning" onclick="editExport('${x.id}')">Edit</button>
+          <button class="btn btn-danger" onclick="deleteExport('${x.id}')">Del</button>
+        </td>
+      </tr>`).join('');
+    document.getElementById('expLogFoot').innerHTML = `<tr><td colspan="3">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eFare.toFixed(2)}</td><td class="no-print"></td></tr>`;
+
+    renderReports();
+  }
+
+  function applyFiscalYear() {
+    const yr = parseInt(document.getElementById('repFY').value);
+    if (!yr) return;
+    document.getElementById('repFrom').value = `${yr - 1}-07-01`;
+    document.getElementById('repTo').value = `${yr}-06-30`;
+    renderReports();
+  }
+
+  function renderReports() {
+    const from = document.getElementById('repFrom').value || '0000-01-01';
+    const to = document.getElementById('repTo').value || '9999-12-31';
+    document.getElementById('repTitle').textContent = `Import Item-Wise Stock Summary (${from} to ${to})`;
+    document.getElementById('printReportTitle').textContent = `Stock Summary Statement (${from} to ${to})`;
+
+    document.getElementById('repBody').innerHTML = db.importItems.map(item => {
+      let open = 0, pImp = 0, pUsed = 0;
+      db.imports.filter(i => i.item === item).forEach(i => {
+        if (i.date < from) open += i.qty; else if (i.date <= to) pImp += i.qty;
+      });
+      db.productions.forEach(p => {
+        const wt = item === 'Silicon Coated Paper' ? p.siKg : item === 'Cast Coated Paper' ? p.caKg : item === 'Glue/ Adhesive' ? p.glKg : 0;
+        if (p.date < from) open -= wt; else if (p.date <= to) pUsed += wt;
+      });
+      db.exports.forEach(e => {
+        if (e.linkBE && e.linkBE.endsWith('||' + item)) {
+          if (e.date < from) open -= e.qty; else if (e.date <= to) pUsed += e.qty;
+        }
+      });
+      return `<tr>
+        <td><b>${item}</b></td>
+        <td class="num">${open.toFixed(3)}</td>
+        <td class="num">${pImp.toFixed(3)}</td>
+        <td class="num">${pUsed.toFixed(3)}</td>
+        <td class="num"><b>${(open + pImp - pUsed).toFixed(3)}</b></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function exportTableToExcel(tableId, filename) {
+    const wb = XLSX.utils.table_to_book(document.getElementById(tableId), { sheet: 'Sheet1' });
+    XLSX.writeFile(wb, `${filename}_${today}.xlsx`);
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `asm_bonded_backup_${today}.json`;
+    a.click();
+  }
+
+  function importBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        db = JSON.parse(ev.target.result);
+        persist();
+        alert('Backup restored successfully!');
+      } catch {
+        alert('Invalid JSON backup file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
