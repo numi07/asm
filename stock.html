@@ -23,10 +23,11 @@
       --radius: 10px;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
 
     header {
-      background: #0f172a; color: #fff; padding: 14px 18px;
+      background: #0f172a; color: #fff; padding: 14px 16px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
     }
     header h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
@@ -34,55 +35,58 @@
     .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     nav {
-      display: flex; gap: 6px; overflow-x: auto; background: #fff;
-      padding: 10px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+      display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      background: #fff; padding: 10px 12px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
     }
     nav button {
-      border: 1px solid transparent; background: #f8fafc; color: var(--text);
-      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap;
+      border: 1px solid #e2e8f0; background: #f8fafc; color: var(--text);
+      padding: 8px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap; flex-shrink: 0;
     }
-    nav button.active { background: var(--primary); color: #fff; }
+    nav button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    main { max-width: 1560px; margin: 16px auto; padding: 0 12px 60px; }
+    main { max-width: 1560px; margin: 14px auto; padding: 0 10px 60px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 14px; }
     .kpi {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); min-width: 0;
     }
-    .kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
-    .kpi .val { font-size: 21px; font-weight: 700; margin-top: 6px; color: #0f172a; }
+    .kpi .label { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi .val { font-size: 21px; font-weight: 700; margin-top: 6px; color: #0f172a; word-break: break-word; }
     .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); min-width: 0;
     }
     .card-header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
     }
-    .card-header h2 { margin: 0; font-size: 16px; }
+    .card-header h2 { margin: 0; font-size: 15.5px; }
 
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .field label { font-size: 12px; font-weight: 600; color: #334155; }
     .field input, .field select {
-      padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: #fff;
+      width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 13px; background: #fff;
     }
-    .combo-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 4px; }
+    .combo-row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
+    .combo-row > * { min-width: 0; width: 100%; }
     .field input:focus, .field select:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
 
     .formula-box {
       background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px;
-      margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+      margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
     }
-    .formula-item b { display: block; font-size: 16px; color: #1e40af; }
+    .formula-item b { display: block; font-size: 15.5px; color: #1e40af; }
 
     .btn {
-      border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600;
+      border: none; border-radius: 6px; padding: 8px 13px; font-weight: 600;
       cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
     }
     .btn-primary { background: var(--primary); color: #fff; }
@@ -92,7 +96,7 @@
     .btn-warning { background: var(--warn); color: #fff; padding: 4px 8px; font-size: 12px; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; white-space: nowrap; }
     th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
@@ -117,6 +121,12 @@
 
     .print-header, .print-signatures { display: none; }
 
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .combo-row { grid-template-columns: 1fr; }
+      header h1 { font-size: 16px; }
+    }
+
     @page { size: A4 landscape; margin: 10mm; }
     @media print {
       body { background: #fff; font-size: 10.5px; }
@@ -137,7 +147,7 @@
 <header class="no-print">
   <div>
     <h1>ASM Packall Export Industry Ltd.</h1>
-    <div class="sub">Bonded Warehouse Inventory (720-Day Bond Tenure • Auto Bank Code • LC & B/E Balance)</div>
+    <div class="sub">Bonded Warehouse Inventory • 720d Tenure • Auto Bank Code • Value Addition %</div>
   </div>
   <div class="header-actions">
     <button class="btn btn-outline" onclick="exportBackup()">⬇ Backup JSON</button>
@@ -171,7 +181,7 @@
 
     <div class="card">
       <div class="card-header">
-        <h2>Bonding Item-Wise Summary & 720-Day Tenure</h2>
+        <h2>Bonding Item-Wise Summary, Value Addition % & 720-Day Tenure</h2>
         <button class="btn btn-success no-print" onclick="exportTableToExcel('bondSummaryTable', 'Bond_Item_Summary')">Excel</button>
       </div>
       <div class="table-wrap">
@@ -186,7 +196,8 @@
               <th class="num">Import USD</th>
               <th class="num">Export USD</th>
               <th class="num">Value Addition (USD)</th>
-              <th>Earliest Bond Remaining (720d)</th>
+              <th class="num">Value Addition (%)</th>
+              <th>Earliest Bond Left (720d)</th>
             </tr>
           </thead>
           <tbody id="bondSummaryBody"></tbody>
@@ -215,20 +226,14 @@
     </div>
   </section>
 
-  <!-- LC SUMMARY (ITEM-WISE + IMPORT & B/E BALANCE) -->
+  <!-- LC SUMMARY -->
   <section id="lcSummary" class="tab-panel">
     <div class="kpi-grid" id="lcKpiGrid"></div>
 
     <div class="card no-print">
       <div class="form-grid" style="align-items:end;">
-        <div class="field">
-          <label>Filter by LC No</label>
-          <select id="lcFilterSelect" onchange="renderAll()"></select>
-        </div>
-        <div class="field">
-          <label>Filter by Import Item</label>
-          <select id="lcFilterItem" onchange="renderAll()"></select>
-        </div>
+        <div class="field"><label>Filter by LC No</label><select id="lcFilterSelect" onchange="renderAll()"></select></div>
+        <div class="field"><label>Filter by Import Item</label><select id="lcFilterItem" onchange="renderAll()"></select></div>
       </div>
     </div>
 
@@ -241,16 +246,9 @@
         <table id="lcSummaryTable">
           <thead>
             <tr>
-              <th>LC No & Date</th>
-              <th>Bank</th>
-              <th>Item Name</th>
-              <th>B/E No & Date</th>
-              <th>In Bond Date</th>
-              <th class="num">Import (Kg)</th>
-              <th class="num">Used/Exp (Kg)</th>
-              <th class="num">B/E Balance (Kg)</th>
-              <th>Bond Tenure (720d)</th>
-              <th class="num">Bond-Wise B/E Balance (Kg)</th>
+              <th>LC No & Date</th><th>Bank</th><th>Item Name</th><th>B/E No & Date</th><th>In Bond Date</th>
+              <th class="num">Import (Kg)</th><th class="num">Used/Exp (Kg)</th><th class="num">B/E Balance (Kg)</th>
+              <th>Bond Tenure (720d)</th><th class="num">Bond-Wise B/E Balance (Kg)</th>
             </tr>
           </thead>
           <tbody id="lcSummaryBody"></tbody>
@@ -325,7 +323,7 @@
           <div class="field"><label>Qty (Kg) *</label><input id="impQty" type="number" step="0.001" required /></div>
           <div class="field"><label>Value (USD)</label><input id="impVal" type="number" step="0.01" value="0" /></div>
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="submit" class="btn btn-primary">Save Import</button>
           <button type="button" class="btn btn-outline" onclick="resetImportForm()">Clear</button>
         </div>
@@ -384,15 +382,15 @@
   <section id="self" class="tab-panel">
     <div class="kpi-grid" id="selfKpi"></div>
     <div class="card no-print">
-      <div class="card-header"><h2>Self Production Entry (Silicon Coated + Cast Coated + Glue/Adhesive → Finished Self)</h2></div>
+      <div class="card-header"><h2>Self Production Entry (Auto GSM from Selected B/E)</h2></div>
       <form id="prodForm" onsubmit="saveProduction(event)">
         <div class="form-grid">
           <div class="field"><label>Production Date *</label><input id="prodDate" type="date" required /></div>
-          <div class="field"><label>Silicon Coated Paper B/E *</label><select id="prodSiBE" required></select></div>
-          <div class="field"><label>Cast Coated Paper B/E *</label><select id="prodCaBE" required></select></div>
+          <div class="field"><label>Silicon Coated Paper B/E *</label><select id="prodSiBE" onchange="syncGSMFromBE('si')" required></select></div>
+          <div class="field"><label>Cast Coated Paper B/E *</label><select id="prodCaBE" onchange="syncGSMFromBE('ca')" required></select></div>
           <div class="field"><label>Glue/ Adhesive B/E *</label><select id="prodGlBE" required></select></div>
-          <div class="field"><label>Silicon GSM</label><input id="prodSiGSM" type="number" step="0.01" value="85" oninput="calcSelfFormula()" /></div>
-          <div class="field"><label>Cast GSM</label><input id="prodCaGSM" type="number" step="0.01" value="75" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Silicon GSM (Auto)</label><input id="prodSiGSM" type="number" step="0.01" value="85" oninput="calcSelfFormula()" /></div>
+          <div class="field"><label>Cast GSM (Auto)</label><input id="prodCaGSM" type="number" step="0.01" value="75" oninput="calcSelfFormula()" /></div>
           <div class="field"><label>Length (inch)</label><input id="prodL" type="number" step="0.01" value="20" oninput="calcSelfFormula()" /></div>
           <div class="field"><label>Width (inch)</label><input id="prodW" type="number" step="0.01" value="30" oninput="calcSelfFormula()" /></div>
           <div class="field"><label>Sheets / Pkt</label><input id="prodSheets" type="number" step="1" value="200" oninput="calcSelfFormula()" /></div>
@@ -466,7 +464,7 @@
           <div class="field"><label>Truck No</label><input id="expTruck" placeholder="Dhaka Metro-T 11-2233" /></div>
           <div class="field"><label>Truck Fare</label><input id="expFare" type="number" step="0.01" value="0" /></div>
         </div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="submit" class="btn btn-primary">Save Export</button>
           <button type="button" class="btn btn-outline" onclick="resetExportForm()">Clear</button>
         </div>
@@ -560,7 +558,7 @@
       <form id="bankForm" onsubmit="saveBankCode(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
         <input type="hidden" id="bankEditId" />
         <input id="bankCodeInput" placeholder="Code (e.g. 3036)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; width:160px;" />
-        <input id="bankNameInput" placeholder="Bank Name (e.g. Jamuna Bank)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:240px;" />
+        <input id="bankNameInput" placeholder="Bank Name (e.g. Jamuna Bank)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:220px;" />
         <button type="submit" class="btn btn-primary">Save Bank Code</button>
         <button type="button" class="btn btn-outline" onclick="resetBankForm()">Cancel</button>
       </form>
@@ -575,7 +573,7 @@
     <div class="card">
       <div class="card-header"><h2>Import Items Manager</h2></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input id="newImpItem" placeholder="Add new import item..." style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:240px;" />
+        <input id="newImpItem" placeholder="Add new import item..." style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:220px;" />
         <button class="btn btn-primary" onclick="addCustomItem('import')">+ Add Import Item</button>
       </div>
       <div class="tag-list" id="impItemTags"></div>
@@ -584,7 +582,7 @@
     <div class="card">
       <div class="card-header"><h2>Export Items Manager</h2></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input id="newExpItem" placeholder="Add new export item..." style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:240px;" />
+        <input id="newExpItem" placeholder="Add new export item..." style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:220px;" />
         <button class="btn btn-primary" onclick="addCustomItem('export')">+ Add Export Item</button>
       </div>
       <div class="tag-list" id="expItemTags"></div>
@@ -608,15 +606,12 @@
     'Sticker Paper', 'Sticker', 'Label', 'Label Paper', 'Paper Label',
     'Back Board', 'Size Tag', 'Price Tag', 'Hang Tag', 'Neck Board', 'Self (Finished)'
   ];
-  const DEFAULT_BANKS = [
-    { id: 'BNK_1', code: '3036', name: 'Jamuna Bank' }
-  ];
+  const DEFAULT_BANKS = [{ id: 'BNK_1', code: '3036', name: 'Jamuna Bank' }];
 
-  // Unique PWA Manifest for /stock so it won't overwrite other apps
   (function setupUniquePWA() {
     const scope = location.pathname.endsWith('/') ? location.pathname : location.pathname.replace(/[^/]+$/, '');
     const manifest = {
-      id: 'asm-packall-stock-v4',
+      id: 'asm-packall-stock-v5',
       name: 'ASM Packall Bonded Stock',
       short_name: 'ASM Stock',
       start_url: scope || '/stock/',
@@ -632,7 +627,7 @@
     document.head.appendChild(link);
   })();
 
-  const KEY = 'asm_packall_stock_v4';
+  const KEY = 'asm_packall_stock_v5';
   let db = JSON.parse(localStorage.getItem(KEY) || 'null') || {
     imports: [], productions: [], exports: [],
     importItems: [...DEFAULT_IMP_ITEMS],
@@ -646,9 +641,9 @@
   document.getElementById('prodDate').value = today;
   document.getElementById('expDate').value = today;
 
-  const fmtCombo = (no, dt) => dt ? `${no} (${dt})` : no;
+  const fmtCombo = (no, dt) => dt ? `${no || ''} (${dt})` : (no || '-');
+  const esc = s => String(s || '').replace(/'/g, "\\'");
 
-  // --- 720 DAYS BOND TENURE (Y M D) ---
   function getBondTenure720(inBondDateStr) {
     if (!inBondDateStr) return { text: '-', cls: 'badge' };
     const start = new Date(inBondDateStr + 'T00:00:00');
@@ -663,18 +658,17 @@
     let days = expiry.getDate() - now.getDate();
     if (days < 0) {
       months -= 1;
-      const prevMonthDays = new Date(expiry.getFullYear(), expiry.getMonth(), 0).getDate();
-      days += prevMonthDays;
+      days += new Date(expiry.getFullYear(), expiry.getMonth(), 0).getDate();
     }
     if (months < 0) { years -= 1; months += 12; }
     years = Math.max(0, years);
 
-    const text = `${years} বছর ${months} মাস ${days} দিন`;
-    const cls = diffDays <= 90 ? 'badge badge-warn' : 'badge badge-ok';
-    return { text, cls, diffDays };
+    return {
+      text: `${years} বছর ${months} মাস ${days} দিন`,
+      cls: diffDays <= 90 ? 'badge badge-warn' : 'badge badge-ok'
+    };
   }
 
-  // --- BANK CODES ---
   function autoFillBankFromLC() {
     const lc = (document.getElementById('impLC').value || '').trim();
     if (!lc) return;
@@ -752,17 +746,17 @@
     const impSel = document.getElementById('impItem');
     const curImp = impSel.value;
     impSel.innerHTML = db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
-    if (curImp && db.importItems.includes(curImp)) impSel.value = curImp;
+    if (db.importItems.includes(curImp)) impSel.value = curImp;
 
     const filterSel = document.getElementById('impFilterItem');
     const curF = filterSel.value;
     filterSel.innerHTML = `<option value="">-- All Import Items --</option>` + db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
-    filterSel.value = curF;
+    if ([...filterSel.options].some(o => o.value === curF)) filterSel.value = curF;
 
     const lcItemSel = document.getElementById('lcFilterItem');
     const curLcI = lcItemSel.value;
     lcItemSel.innerHTML = `<option value="">-- All Import Items --</option>` + db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
-    lcItemSel.value = curLcI;
+    if ([...lcItemSel.options].some(o => o.value === curLcI)) lcItemSel.value = curLcI;
 
     const lcs = [...new Set(db.imports.map(i => i.lc).filter(Boolean))];
     const lcSel = document.getElementById('lcFilterSelect');
@@ -773,13 +767,13 @@
     const expSel = document.getElementById('expItem');
     const curExp = expSel.value;
     expSel.innerHTML = db.exportItems.map(i => `<option value="${i}">${i}</option>`).join('');
-    if (curExp && db.exportItems.includes(curExp)) expSel.value = curExp;
+    if (db.exportItems.includes(curExp)) expSel.value = curExp;
 
     document.getElementById('impItemTags').innerHTML = db.importItems.map(i =>
-      `<span class="tag">${i} <button onclick="removeCustomItem('import', '${i.replace(/'/g, "\\'")}')">×</button></span>`
+      `<span class="tag">${i} <button onclick="removeCustomItem('import', '${esc(i)}')">×</button></span>`
     ).join('');
     document.getElementById('expItemTags').innerHTML = db.exportItems.map(i =>
-      `<span class="tag">${i} <button onclick="removeCustomItem('export', '${i.replace(/'/g, "\\'")}')">×</button></span>`
+      `<span class="tag">${i} <button onclick="removeCustomItem('export', '${esc(i)}')">×</button></span>`
     ).join('');
 
     document.getElementById('bankCodeBody').innerHTML = db.bankCodes.map(b => `
@@ -790,6 +784,15 @@
           <button class="btn btn-danger" onclick="deleteBankCode('${b.id}')">Del</button>
         </td>
       </tr>`).join('');
+  }
+
+  function syncGSMFromBE(kind) {
+    const beVal = document.getElementById(kind === 'si' ? 'prodSiBE' : 'prodCaBE').value;
+    const match = db.imports.find(i => i.be === beVal && i.gsm > 0);
+    if (match) {
+      document.getElementById(kind === 'si' ? 'prodSiGSM' : 'prodCaGSM').value = match.gsm;
+      calcSelfFormula();
+    }
   }
 
   function calcSelfFormula() {
@@ -977,22 +980,23 @@
       if (i.item.toLowerCase().includes('cast')) ca.push(i.be);
       if (i.item.toLowerCase().includes('glue')) gl.push(i.be);
     });
-    const fill = (id, list) => {
+    const fill = (id, list, kind) => {
       const sel = document.getElementById(id);
+      const prev = sel.value;
       const u = [...new Set(list)];
       sel.innerHTML = u.length ? u.map(b => `<option value="${b}">${b}</option>`).join('') : `<option value="">No B/E yet</option>`;
+      if (u.includes(prev)) sel.value = prev;
+      if (kind && u.length) syncGSMFromBE(kind);
     };
-    fill('prodSiBE', si); fill('prodCaBE', ca); fill('prodGlBE', gl);
+    fill('prodSiBE', si, 'si');
+    fill('prodCaBE', ca, 'ca');
+    fill('prodGlBE', gl, null);
 
-    // Export B/E dropdown with LC in bracket
     const expLink = document.getElementById('expLinkBE');
     const curVal = expLink.value;
     expLink.innerHTML = `<option value="">-- None / Finished --</option>` +
-      db.imports.map(i => {
-        const key = `${i.id}`;
-        return `<option value="${key}">${i.be} (${i.lc || 'No LC'}) — ${i.item}</option>`;
-      }).join('');
-    expLink.value = curVal;
+      db.imports.map(i => `<option value="${i.id}">${i.be} (${i.lc || 'No LC'}) — ${i.item}</option>`).join('');
+    if ([...expLink.options].some(o => o.value === curVal)) expLink.value = curVal;
   }
 
   function computeBalances() {
@@ -1044,10 +1048,10 @@
       <div class="kpi"><div class="label">Bond Import</div><div class="val">${totImpKg.toFixed(2)} Kg</div><div class="sub">$${totImpUsd.toFixed(2)} USD</div></div>
       <div class="kpi"><div class="label">Bond Export</div><div class="val">${totExpKg.toFixed(2)} Kg</div><div class="sub">$${totExpUsd.toFixed(2)} USD</div></div>
       <div class="kpi"><div class="label">Bond Balance</div><div class="val">${(totImpKg - totExpKg).toFixed(2)} Kg</div><div class="sub">Net Bonded Qty</div></div>
-      <div class="kpi"><div class="label">Value Addition</div><div class="val">$${vaUsd.toFixed(2)}</div><div class="sub">${vaPct.toFixed(2)}% vs Import USD</div></div>
+      <div class="kpi"><div class="label">Value Addition %</div><div class="val">${vaPct.toFixed(2)}%</div><div class="sub">$${vaUsd.toFixed(2)} USD</div></div>
     `;
 
-    // Bonding Item-Wise Summary + 720d
+    // Bond Item-Wise Summary
     let sBE = 0, sImp = 0, sUsed = 0, sImpU = 0, sExpU = 0;
     document.getElementById('bondSummaryBody').innerHTML = db.importItems.map(item => {
       const imps = db.imports.filter(i => i.item === item);
@@ -1058,8 +1062,9 @@
         const linked = db.imports.find(i => i.id === e.linkBE);
         return linked && linked.item === item;
       }).reduce((s, e) => s + e.val, 0);
+      const itemVaUsd = expU - impU;
+      const itemVaPct = impU > 0 ? (itemVaUsd / impU) * 100 : 0;
 
-      // Earliest bond tenure among remaining imports
       const activeImps = imps.filter(i => (i.qty - (impUsed[i.id] || 0)) > 0.0001).sort((a, b) => a.date.localeCompare(b.date));
       const tenure = activeImps.length ? getBondTenure720(activeImps[0].date) : { text: '-', cls: 'badge' };
 
@@ -1069,14 +1074,17 @@
         <td class="num">${impKg.toFixed(3)}</td><td class="num">${usedKg.toFixed(3)}</td>
         <td class="num"><b>${(impKg - usedKg).toFixed(3)}</b></td>
         <td class="num">${impU.toFixed(2)}</td><td class="num">${expU.toFixed(2)}</td>
-        <td class="num"><b>${(expU - impU).toFixed(2)}</b></td>
+        <td class="num">${itemVaUsd.toFixed(2)}</td>
+        <td class="num"><b>${itemVaPct.toFixed(2)}%</b></td>
         <td><span class="${tenure.cls}">${tenure.text}</span></td>
       </tr>`;
     }).join('');
+    const totVaPct = sImpU > 0 ? ((sExpU - sImpU) / sImpU) * 100 : 0;
     document.getElementById('bondSummaryFoot').innerHTML = `<tr>
       <td>TOTAL</td><td class="num">${sBE}</td><td class="num">${sImp.toFixed(3)}</td><td class="num">${sUsed.toFixed(3)}</td>
       <td class="num">${(sImp - sUsed).toFixed(3)}</td><td class="num">${sImpU.toFixed(2)}</td>
-      <td class="num">${sExpU.toFixed(2)}</td><td class="num">${(sExpU - sImpU).toFixed(2)}</td><td></td>
+      <td class="num">${sExpU.toFixed(2)}</td><td class="num">${(sExpU - sImpU).toFixed(2)}</td>
+      <td class="num">${totVaPct.toFixed(2)}%</td><td></td>
     </tr>`;
 
     // B/E Balance Table
@@ -1091,33 +1099,26 @@
       </tr>`;
     }).join('');
 
-    // LC Summary (Item-Wise Imports + B/E Balance + Bond-Wise B/E Balance)
+    // LC Summary
     const fLC = document.getElementById('lcFilterSelect').value;
     const fLcItem = document.getElementById('lcFilterItem').value;
     const lcImps = db.imports.filter(i => (!fLC || i.lc === fLC) && (!fLcItem || i.item === fLcItem));
-
-    // Group by item
     const byItem = {};
-    lcImps.forEach(i => {
-      if (!byItem[i.item]) byItem[i.item] = [];
-      byItem[i.item].push(i);
-    });
+    lcImps.forEach(i => { (byItem[i.item] = byItem[i.item] || []).push(i); });
 
-    let lcHtml = '';
-    let lcTotImp = 0, lcTotUsed = 0, lcTotBal = 0;
+    let lcHtml = '', lcTotImp = 0, lcTotUsed = 0, lcTotBal = 0;
     Object.keys(byItem).sort().forEach(itemName => {
       const rows = byItem[itemName];
       const itemImp = rows.reduce((s, x) => s + x.qty, 0);
       const itemUsed = rows.reduce((s, x) => s + (impUsed[x.id] || 0), 0);
       const itemBal = itemImp - itemUsed;
       lcTotImp += itemImp; lcTotUsed += itemUsed; lcTotBal += itemBal;
-
-      lcHtml += `<tr class="group-row"><td colspan="10">Item: ${itemName} (${rows.length} Imports) — Total Imp: ${itemImp.toFixed(3)} Kg | Bal: ${itemBal.toFixed(3)} Kg</td></tr>`;
+      lcHtml += `<tr class="group-row"><td colspan="10">Item: ${itemName} (${rows.length} Imports) — Imp: ${itemImp.toFixed(3)} Kg | Bal: ${itemBal.toFixed(3)} Kg</td></tr>`;
       rows.forEach(i => {
         const used = impUsed[i.id] || 0;
         const bal = i.qty - used;
-        const bondBeKey = `${i.be}||${i.item}`;
-        const bondBeBal = beItemMap[bondBeKey] ? (beItemMap[bondBeKey].imp - beItemMap[bondBeKey].used) : bal;
+        const bondBe = beItemMap[`${i.be}||${i.item}`];
+        const bondBeBal = bondBe ? (bondBe.imp - bondBe.used) : bal;
         const t = getBondTenure720(i.date);
         lcHtml += `<tr>
           <td>${fmtCombo(i.lc, i.lcDate)}</td><td>${i.bank || '-'}</td><td>${i.item}</td>
@@ -1135,7 +1136,6 @@
       <td class="num">${lcTotBal.toFixed(3)}</td><td></td><td class="num">${lcTotBal.toFixed(3)}</td>
     </tr>`;
 
-    // LC Physical Delivery Summary
     const lcMap = {};
     db.exports.forEach(e => {
       const k = fmtCombo(e.lc || 'NO-LC', e.lcDate);
@@ -1153,7 +1153,7 @@
       <tr><td><b>${r.lc}</b></td><td>${[...r.items].join(', ')}</td><td class="num">${r.trucks}</td>
       <td class="num"><b>${r.qty.toFixed(3)}</b></td><td class="num">${r.val.toFixed(2)}</td><td class="num">${r.fare.toFixed(2)}</td></tr>`).join('');
 
-    // Filtered Imports
+    // Import Tables
     const fItem = document.getElementById('impFilterItem').value;
     const fSearch = (document.getElementById('impFilterSearch').value || '').toLowerCase();
     const fImps = db.imports.filter(x => (!fItem || x.item === fItem) && (!fSearch || x.be.toLowerCase().includes(fSearch) || x.lc.toLowerCase().includes(fSearch)));
