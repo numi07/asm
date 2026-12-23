@@ -18,6 +18,7 @@
       --primary-dark: #1d4ed8;
       --success: #16a34a;
       --danger: #dc2626;
+      --warn: #d97706;
       --border: #cbd5e1;
       --radius: 10px;
     }
@@ -42,7 +43,7 @@
     }
     nav button.active { background: var(--primary); color: #fff; }
 
-    main { max-width: 1480px; margin: 16px auto; padding: 0 12px 60px; }
+    main { max-width: 1560px; margin: 16px auto; padding: 0 12px 60px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
@@ -88,7 +89,7 @@
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; padding: 4px 8px; font-size: 12px; }
-    .btn-warning { background: #d97706; color: #fff; padding: 4px 8px; font-size: 12px; }
+    .btn-warning { background: var(--warn); color: #fff; padding: 4px 8px; font-size: 12px; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
 
     .table-wrap { overflow-x: auto; }
@@ -99,6 +100,10 @@
     tfoot td { background: #e2e8f0; font-weight: 700; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .badge { padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #e2e8f0; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-exp { background: #fee2e2; color: #991b1b; }
+    .group-row td { background: #dbeafe !important; font-weight: 700; color: #1e3a8a; }
 
     .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .tag {
@@ -114,16 +119,16 @@
 
     @page { size: A4 landscape; margin: 10mm; }
     @media print {
-      body { background: #fff; font-size: 11px; }
+      body { background: #fff; font-size: 10.5px; }
       header, nav, .no-print { display: none !important; }
       main { margin: 0; padding: 0; max-width: 100%; }
-      .card { border: none; box-shadow: none; padding: 0; margin: 0 0 12px 0; }
-      .print-header { display: block; text-align: center; margin-bottom: 12px; border-bottom: 2px solid #000; padding-bottom: 8px; }
-      .print-header h2 { margin: 0; font-size: 18px; }
-      .print-signatures { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 10px; }
+      .card { border: none; box-shadow: none; padding: 0; margin: 0 0 10px 0; }
+      .print-header { display: block; text-align: center; margin-bottom: 10px; border-bottom: 2px solid #000; padding-bottom: 6px; }
+      .print-header h2 { margin: 0; font-size: 17px; }
+      .print-signatures { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 8px; }
       .sig { border-top: 1px solid #000; width: 180px; text-align: center; padding-top: 4px; font-weight: 600; }
-      table { font-size: 10px; }
-      th, td { padding: 4px 5px; border: 1px solid #444; }
+      table { font-size: 9.5px; }
+      th, td { padding: 3px 5px; border: 1px solid #444; }
     }
   </style>
 </head>
@@ -132,7 +137,7 @@
 <header class="no-print">
   <div>
     <h1>ASM Packall Export Industry Ltd.</h1>
-    <div class="sub">Bonded Warehouse Inventory (Bond-Wise & Physical-Wise) • /stock PWA</div>
+    <div class="sub">Bonded Warehouse Inventory (720-Day Bond Tenure • Auto Bank Code • LC & B/E Balance)</div>
   </div>
   <div class="header-actions">
     <button class="btn btn-outline" onclick="exportBackup()">⬇ Backup JSON</button>
@@ -146,12 +151,12 @@
 
 <nav class="no-print">
   <button class="active" onclick="switchTab('dashboard', this)">Dashboard (Bond-Wise)</button>
-  <button onclick="switchTab('lcSummary', this)">LC Summary (Delivery)</button>
+  <button onclick="switchTab('lcSummary', this)">LC Summary</button>
   <button onclick="switchTab('import', this)">Import</button>
   <button onclick="switchTab('self', this)">Self (Production)</button>
   <button onclick="switchTab('export', this)">Export</button>
   <button onclick="switchTab('reports', this)">Reports & 30 June</button>
-  <button onclick="switchTab('items', this)">Items Manager</button>
+  <button onclick="switchTab('items', this)">Items & Bank Codes</button>
 </nav>
 
 <main>
@@ -166,8 +171,8 @@
 
     <div class="card">
       <div class="card-header">
-        <h2>Bond-Wise Item Summary (All Items)</h2>
-        <button class="btn btn-success no-print" onclick="exportTableToExcel('bondSummaryTable', 'Bond_Wise_Summary')">Excel</button>
+        <h2>Bonding Item-Wise Summary & 720-Day Tenure</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('bondSummaryTable', 'Bond_Item_Summary')">Excel</button>
       </div>
       <div class="table-wrap">
         <table id="bondSummaryTable">
@@ -176,11 +181,12 @@
               <th>Item Head</th>
               <th class="num">B/E Count</th>
               <th class="num">Bond Import (Kg)</th>
-              <th class="num">Bond Export/Used (Kg)</th>
+              <th class="num">Used / Export (Kg)</th>
               <th class="num">Bond Balance (Kg)</th>
               <th class="num">Import USD</th>
               <th class="num">Export USD</th>
               <th class="num">Value Addition (USD)</th>
+              <th>Earliest Bond Remaining (720d)</th>
             </tr>
           </thead>
           <tbody id="bondSummaryBody"></tbody>
@@ -191,15 +197,16 @@
 
     <div class="card">
       <div class="card-header">
-        <h2>B/E (C ***) Wise Bond Balance</h2>
+        <h2>B/E (C ***) Wise Bond Balance & 720-Day Bonding Tenure</h2>
         <button class="btn btn-success no-print" onclick="exportTableToExcel('beBalanceTable', 'BE_Bond_Balance')">Excel</button>
       </div>
       <div class="table-wrap">
         <table id="beBalanceTable">
           <thead>
             <tr>
-              <th>B/E No & Date</th><th>LC No & Date</th><th>Item Name</th>
-              <th class="num">Imported (Kg)</th><th class="num">Used / Exported (Kg)</th><th class="num">Balance (Kg)</th>
+              <th>B/E No & Date</th><th>LC No & Date</th><th>Bank</th><th>Item Name</th>
+              <th class="num">Imported (Kg)</th><th class="num">Used / Export (Kg)</th>
+              <th class="num">Balance (Kg)</th><th>Bond Tenure Left (720d)</th>
             </tr>
           </thead>
           <tbody id="beBalanceBody"></tbody>
@@ -208,28 +215,64 @@
     </div>
   </section>
 
-  <!-- LC SUMMARY (PHYSICAL DELIVERY-WISE) -->
+  <!-- LC SUMMARY (ITEM-WISE + IMPORT & B/E BALANCE) -->
   <section id="lcSummary" class="tab-panel">
     <div class="kpi-grid" id="lcKpiGrid"></div>
+
+    <div class="card no-print">
+      <div class="form-grid" style="align-items:end;">
+        <div class="field">
+          <label>Filter by LC No</label>
+          <select id="lcFilterSelect" onchange="renderAll()"></select>
+        </div>
+        <div class="field">
+          <label>Filter by Import Item</label>
+          <select id="lcFilterItem" onchange="renderAll()"></select>
+        </div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-header">
-        <h2>LC Summary — Physical Delivery Wise</h2>
-        <button class="btn btn-success no-print" onclick="exportTableToExcel('lcSummaryTable', 'LC_Physical_Delivery_Summary')">Excel</button>
+        <h2>LC Summary — Item-Wise Imports, B/E Balance & Bond-Wise B/E Balance</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('lcSummaryTable', 'LC_Item_BE_Summary')">Excel</button>
       </div>
       <div class="table-wrap">
         <table id="lcSummaryTable">
           <thead>
             <tr>
               <th>LC No & Date</th>
-              <th>Export Item(s)</th>
-              <th class="num">Deliveries / Trucks</th>
-              <th class="num">Physical Delivered (Kg)</th>
-              <th class="num">Export Value (USD)</th>
-              <th class="num">Total Truck Fare</th>
+              <th>Bank</th>
+              <th>Item Name</th>
+              <th>B/E No & Date</th>
+              <th>In Bond Date</th>
+              <th class="num">Import (Kg)</th>
+              <th class="num">Used/Exp (Kg)</th>
+              <th class="num">B/E Balance (Kg)</th>
+              <th>Bond Tenure (720d)</th>
+              <th class="num">Bond-Wise B/E Balance (Kg)</th>
             </tr>
           </thead>
           <tbody id="lcSummaryBody"></tbody>
           <tfoot id="lcSummaryFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Physical Delivery Summary (By LC)</h2>
+        <button class="btn btn-success no-print" onclick="exportTableToExcel('lcDeliveryTable', 'LC_Physical_Delivery')">Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table id="lcDeliveryTable">
+          <thead>
+            <tr>
+              <th>LC No & Date</th><th>Export Item(s)</th><th class="num">Trucks</th>
+              <th class="num">Delivered (Kg)</th><th class="num">Export USD</th><th class="num">Truck Fare</th>
+            </tr>
+          </thead>
+          <tbody id="lcDeliveryBody"></tbody>
         </table>
       </div>
     </div>
@@ -245,13 +288,13 @@
           <div class="field"><label>Bond Register Page No</label><input id="impBondPage" placeholder="e.g. 12" /></div>
           <div class="field"><label>In Bond Date *</label><input id="impDate" type="date" required /></div>
           <div class="field">
-            <label>LC No & Date *</label>
+            <label>LC No & Date * (Auto Bank)</label>
             <div class="combo-row">
-              <input id="impLC" placeholder="LC-123" required />
+              <input id="impLC" placeholder="e.g. 3036-12345" oninput="autoFillBankFromLC()" required />
               <input id="impLCDate" type="date" />
             </div>
           </div>
-          <div class="field"><label>Bank Name</label><input id="impBank" placeholder="e.g. Prime Bank" /></div>
+          <div class="field"><label>Bank Name (Auto)</label><input id="impBank" placeholder="Auto from LC code" /></div>
           <div class="field">
             <label>Invoice No & Date</label>
             <div class="combo-row">
@@ -275,8 +318,8 @@
           </div>
           <div class="field"><label>Item Name (Import) *</label><select id="impItem" required></select></div>
           <div class="field"><label>Size (multiple allowed)</label><input id="impSize" placeholder="20*30, 22*32" /></div>
-          <div class="field"><label>GSM</label><input id="impGSM" type="number" step="0.01" placeholder="e.g. 85" /></div>
-          <div class="field"><label>Sheets</label><input id="impSheets" type="number" step="1" placeholder="e.g. 200" /></div>
+          <div class="field"><label>GSM</label><input id="impGSM" type="number" step="0.01" placeholder="85" /></div>
+          <div class="field"><label>Sheets</label><input id="impSheets" type="number" step="1" placeholder="200" /></div>
           <div class="field"><label>Pkt.</label><input id="impPkt" type="number" step="0.01" value="0" /></div>
           <div class="field"><label>Roll</label><input id="impRoll" type="number" step="0.01" value="0" /></div>
           <div class="field"><label>Qty (Kg) *</label><input id="impQty" type="number" step="0.001" required /></div>
@@ -291,14 +334,8 @@
 
     <div class="card no-print">
       <div class="form-grid" style="align-items:end;">
-        <div class="field">
-          <label>Filter by Item Head</label>
-          <select id="impFilterItem" onchange="renderAll()"></select>
-        </div>
-        <div class="field">
-          <label>Search B/E or LC</label>
-          <input id="impFilterSearch" placeholder="Type B/E or LC..." oninput="renderAll()" />
-        </div>
+        <div class="field"><label>Filter by Item Head</label><select id="impFilterItem" onchange="renderAll()"></select></div>
+        <div class="field"><label>Search B/E or LC</label><input id="impFilterSearch" placeholder="Type B/E or LC..." oninput="renderAll()" /></div>
       </div>
     </div>
 
@@ -311,9 +348,9 @@
         <table id="impBondTable">
           <thead>
             <tr>
-              <th>SL</th><th>Bond Page</th><th>In Bond Date</th><th>LC No & Date</th><th>Bank Name</th>
+              <th>SL</th><th>Bond Page</th><th>In Bond Date</th><th>LC No & Date</th><th>Bank</th>
               <th>Invoice No & Date</th><th>B/E No & Date</th><th>IP No & Date</th><th>Item Name</th>
-              <th class="num">Qty (Kg)</th><th class="num">Value (USD)</th><th class="no-print">Action</th>
+              <th class="num">Qty (Kg)</th><th class="num">Value (USD)</th><th>720d Left</th><th class="no-print">Action</th>
             </tr>
           </thead>
           <tbody id="impBondBody"></tbody>
@@ -423,7 +460,7 @@
             </div>
           </div>
           <div class="field"><label>Item Name (Export) *</label><select id="expItem" required></select></div>
-          <div class="field"><label>Deduct From Import B/E</label><select id="expLinkBE"></select></div>
+          <div class="field"><label>Select Import B/E (LC in bracket)</label><select id="expLinkBE"></select></div>
           <div class="field"><label>Qty (Kg) *</label><input id="expQty" type="number" step="0.001" required /></div>
           <div class="field"><label>Value (USD)</label><input id="expVal" type="number" step="0.01" value="0" /></div>
           <div class="field"><label>Truck No</label><input id="expTruck" placeholder="Dhaka Metro-T 11-2233" /></div>
@@ -446,7 +483,7 @@
           <thead>
             <tr>
               <th>Export Date</th><th>LC No & Date</th><th>Invoice No & Date</th><th>B/E No & Date</th>
-              <th>Item Name (Export)</th><th class="num">Qty (Kg)</th><th class="num">Value (USD)</th><th class="no-print">Action</th>
+              <th>Item Name (Export)</th><th>Linked B/E (LC)</th><th class="num">Qty (Kg)</th><th class="num">Value (USD)</th><th class="no-print">Action</th>
             </tr>
           </thead>
           <tbody id="expBondBody"></tbody>
@@ -464,7 +501,7 @@
         <table id="expLogTable">
           <thead>
             <tr>
-              <th>Export Date</th><th>Truck No</th><th>Item Name (Export)</th>
+              <th>Export Date</th><th>Truck No</th><th>Item Name (Export)</th><th>Linked B/E (LC)</th>
               <th class="num">Qty (Kg)</th><th class="num">Truck Fare</th><th class="no-print">Action</th>
             </tr>
           </thead>
@@ -475,7 +512,7 @@
     </div>
   </section>
 
-  <!-- REPORTS & 30 JUNE CLOSING -->
+  <!-- REPORTS & 30 JUNE -->
   <section id="reports" class="tab-panel">
     <div class="card no-print">
       <div class="card-header"><h2>Date-to-Date & 30 June Fiscal Year Filter</h2></div>
@@ -506,11 +543,8 @@
         <table id="repTable">
           <thead>
             <tr>
-              <th>Item Head</th>
-              <th class="num">Opening Stock (Kg)</th>
-              <th class="num">Period Import (Kg)</th>
-              <th class="num">Period Used / Export (Kg)</th>
-              <th class="num">Closing Balance (Kg)</th>
+              <th>Item Head</th><th class="num">Opening (Kg)</th><th class="num">Import (Kg)</th>
+              <th class="num">Used / Export (Kg)</th><th class="num">Closing Balance (Kg)</th>
             </tr>
           </thead>
           <tbody id="repBody"></tbody>
@@ -519,8 +553,25 @@
     </div>
   </section>
 
-  <!-- ITEMS MANAGER -->
+  <!-- ITEMS & BANK CODES MANAGER -->
   <section id="items" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><h2 id="bankFormTitle">Bank Codes Manager (Auto Bank Name from LC Code)</h2></div>
+      <form id="bankForm" onsubmit="saveBankCode(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <input type="hidden" id="bankEditId" />
+        <input id="bankCodeInput" placeholder="Code (e.g. 3036)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; width:160px;" />
+        <input id="bankNameInput" placeholder="Bank Name (e.g. Jamuna Bank)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:240px;" />
+        <button type="submit" class="btn btn-primary">Save Bank Code</button>
+        <button type="button" class="btn btn-outline" onclick="resetBankForm()">Cancel</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>LC Prefix Code</th><th>Bank Name</th><th>Action</th></tr></thead>
+          <tbody id="bankCodeBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-header"><h2>Import Items Manager</h2></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -529,6 +580,7 @@
       </div>
       <div class="tag-list" id="impItemTags"></div>
     </div>
+
     <div class="card">
       <div class="card-header"><h2>Export Items Manager</h2></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -556,12 +608,15 @@
     'Sticker Paper', 'Sticker', 'Label', 'Label Paper', 'Paper Label',
     'Back Board', 'Size Tag', 'Price Tag', 'Hang Tag', 'Neck Board', 'Self (Finished)'
   ];
+  const DEFAULT_BANKS = [
+    { id: 'BNK_1', code: '3036', name: 'Jamuna Bank' }
+  ];
 
   // Unique PWA Manifest for /stock so it won't overwrite other apps
   (function setupUniquePWA() {
     const scope = location.pathname.endsWith('/') ? location.pathname : location.pathname.replace(/[^/]+$/, '');
     const manifest = {
-      id: 'asm-packall-stock-v3',
+      id: 'asm-packall-stock-v4',
       name: 'ASM Packall Bonded Stock',
       short_name: 'ASM Stock',
       start_url: scope || '/stock/',
@@ -577,20 +632,92 @@
     document.head.appendChild(link);
   })();
 
-  const KEY = 'asm_packall_stock_v3';
+  const KEY = 'asm_packall_stock_v4';
   let db = JSON.parse(localStorage.getItem(KEY) || 'null') || {
     imports: [], productions: [], exports: [],
     importItems: [...DEFAULT_IMP_ITEMS],
-    exportItems: [...DEFAULT_EXP_ITEMS]
+    exportItems: [...DEFAULT_EXP_ITEMS],
+    bankCodes: [...DEFAULT_BANKS]
   };
+  if (!db.bankCodes || !db.bankCodes.length) db.bankCodes = [...DEFAULT_BANKS];
 
   const today = new Date().toISOString().split('T')[0];
-  ['impDate','impLCDate','impInvDate','impBEDate','impIPDate','prodDate','expDate','expLCDate','expInvDate','expBEDate'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el && (id.endsWith('Date') && !id.includes('LC') && !id.includes('Inv') && !id.includes('BE') && !id.includes('IP'))) el.value = today;
-  });
+  document.getElementById('impDate').value = today;
+  document.getElementById('prodDate').value = today;
+  document.getElementById('expDate').value = today;
 
   const fmtCombo = (no, dt) => dt ? `${no} (${dt})` : no;
+
+  // --- 720 DAYS BOND TENURE (Y M D) ---
+  function getBondTenure720(inBondDateStr) {
+    if (!inBondDateStr) return { text: '-', cls: 'badge' };
+    const start = new Date(inBondDateStr + 'T00:00:00');
+    if (isNaN(start)) return { text: '-', cls: 'badge' };
+    const expiry = new Date(start.getTime() + 720 * 24 * 60 * 60 * 1000);
+    const now = new Date();
+    const diffDays = Math.floor((expiry - now) / (24 * 60 * 60 * 1000));
+    if (diffDays < 0) return { text: `Expired (${Math.abs(diffDays)}d)`, cls: 'badge badge-exp' };
+
+    let years = expiry.getFullYear() - now.getFullYear();
+    let months = expiry.getMonth() - now.getMonth();
+    let days = expiry.getDate() - now.getDate();
+    if (days < 0) {
+      months -= 1;
+      const prevMonthDays = new Date(expiry.getFullYear(), expiry.getMonth(), 0).getDate();
+      days += prevMonthDays;
+    }
+    if (months < 0) { years -= 1; months += 12; }
+    years = Math.max(0, years);
+
+    const text = `${years} বছর ${months} মাস ${days} দিন`;
+    const cls = diffDays <= 90 ? 'badge badge-warn' : 'badge badge-ok';
+    return { text, cls, diffDays };
+  }
+
+  // --- BANK CODES ---
+  function autoFillBankFromLC() {
+    const lc = (document.getElementById('impLC').value || '').trim();
+    if (!lc) return;
+    const match = db.bankCodes.find(b => lc.startsWith(b.code));
+    if (match) document.getElementById('impBank').value = match.name;
+  }
+
+  function saveBankCode(e) {
+    e.preventDefault();
+    const editId = document.getElementById('bankEditId').value;
+    const rec = {
+      id: editId || 'BNK_' + Date.now(),
+      code: document.getElementById('bankCodeInput').value.trim(),
+      name: document.getElementById('bankNameInput').value.trim()
+    };
+    if (editId) {
+      const i = db.bankCodes.findIndex(x => x.id === editId);
+      if (i > -1) db.bankCodes[i] = rec;
+    } else db.bankCodes.push(rec);
+    resetBankForm();
+    persist();
+  }
+
+  function editBankCode(id) {
+    const b = db.bankCodes.find(x => x.id === id);
+    if (!b) return;
+    document.getElementById('bankEditId').value = b.id;
+    document.getElementById('bankCodeInput').value = b.code;
+    document.getElementById('bankNameInput').value = b.name;
+    document.getElementById('bankFormTitle').textContent = 'Edit Bank Code';
+  }
+
+  function deleteBankCode(id) {
+    if (!confirm('Delete this bank code?')) return;
+    db.bankCodes = db.bankCodes.filter(x => x.id !== id);
+    persist();
+  }
+
+  function resetBankForm() {
+    document.getElementById('bankForm').reset();
+    document.getElementById('bankEditId').value = '';
+    document.getElementById('bankFormTitle').textContent = 'Bank Codes Manager (Auto Bank Name from LC Code)';
+  }
 
   function persist() {
     localStorage.setItem(KEY, JSON.stringify(db));
@@ -621,7 +748,7 @@
     persist();
   }
 
-  function populateItemDropdowns() {
+  function populateDropdowns() {
     const impSel = document.getElementById('impItem');
     const curImp = impSel.value;
     impSel.innerHTML = db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
@@ -631,6 +758,17 @@
     const curF = filterSel.value;
     filterSel.innerHTML = `<option value="">-- All Import Items --</option>` + db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
     filterSel.value = curF;
+
+    const lcItemSel = document.getElementById('lcFilterItem');
+    const curLcI = lcItemSel.value;
+    lcItemSel.innerHTML = `<option value="">-- All Import Items --</option>` + db.importItems.map(i => `<option value="${i}">${i}</option>`).join('');
+    lcItemSel.value = curLcI;
+
+    const lcs = [...new Set(db.imports.map(i => i.lc).filter(Boolean))];
+    const lcSel = document.getElementById('lcFilterSelect');
+    const curLc = lcSel.value;
+    lcSel.innerHTML = `<option value="">-- All LCs --</option>` + lcs.map(l => `<option value="${l}">${l}</option>`).join('');
+    if (lcs.includes(curLc)) lcSel.value = curLc;
 
     const expSel = document.getElementById('expItem');
     const curExp = expSel.value;
@@ -643,6 +781,15 @@
     document.getElementById('expItemTags').innerHTML = db.exportItems.map(i =>
       `<span class="tag">${i} <button onclick="removeCustomItem('export', '${i.replace(/'/g, "\\'")}')">×</button></span>`
     ).join('');
+
+    document.getElementById('bankCodeBody').innerHTML = db.bankCodes.map(b => `
+      <tr>
+        <td><b>${b.code}</b></td><td>${b.name}</td>
+        <td>
+          <button class="btn btn-warning" onclick="editBankCode('${b.id}')">Edit</button>
+          <button class="btn btn-danger" onclick="deleteBankCode('${b.id}')">Del</button>
+        </td>
+      </tr>`).join('');
   }
 
   function calcSelfFormula() {
@@ -670,6 +817,7 @@
 
   function saveImport(e) {
     e.preventDefault();
+    autoFillBankFromLC();
     const editId = document.getElementById('impEditId').value;
     const rec = {
       id: editId || 'IMP_' + Date.now(),
@@ -763,6 +911,8 @@
   function saveExport(e) {
     e.preventDefault();
     const editId = document.getElementById('expEditId').value;
+    const linkSel = document.getElementById('expLinkBE');
+    const linkText = linkSel.selectedOptions[0] ? linkSel.selectedOptions[0].textContent : '';
     const rec = {
       id: editId || 'EXP_' + Date.now(),
       date: document.getElementById('expDate').value,
@@ -773,7 +923,8 @@
       be: document.getElementById('expBE').value.trim(),
       beDate: document.getElementById('expBEDate').value,
       item: document.getElementById('expItem').value,
-      linkBE: document.getElementById('expLinkBE').value,
+      linkBE: linkSel.value,
+      linkLabel: linkSel.value ? linkText : '-',
       qty: parseFloat(document.getElementById('expQty').value) || 0,
       val: parseFloat(document.getElementById('expVal').value) || 0,
       truck: document.getElementById('expTruck').value.trim(),
@@ -820,9 +971,8 @@
   }
 
   function populateBESelects() {
-    const si = [], ca = [], gl = [], all = [];
+    const si = [], ca = [], gl = [];
     db.imports.forEach(i => {
-      all.push(`${i.be}||${i.item}`);
       if (i.item.toLowerCase().includes('silicon')) si.push(i.be);
       if (i.item.toLowerCase().includes('cast')) ca.push(i.be);
       if (i.item.toLowerCase().includes('glue')) gl.push(i.be);
@@ -833,14 +983,55 @@
       sel.innerHTML = u.length ? u.map(b => `<option value="${b}">${b}</option>`).join('') : `<option value="">No B/E yet</option>`;
     };
     fill('prodSiBE', si); fill('prodCaBE', ca); fill('prodGlBE', gl);
-    document.getElementById('expLinkBE').innerHTML = `<option value="">-- None / Finished --</option>` +
-      [...new Set(all)].map(k => { const [be, item] = k.split('||'); return `<option value="${k}">${be} (${item})</option>`; }).join('');
+
+    // Export B/E dropdown with LC in bracket
+    const expLink = document.getElementById('expLinkBE');
+    const curVal = expLink.value;
+    expLink.innerHTML = `<option value="">-- None / Finished --</option>` +
+      db.imports.map(i => {
+        const key = `${i.id}`;
+        return `<option value="${key}">${i.be} (${i.lc || 'No LC'}) — ${i.item}</option>`;
+      }).join('');
+    expLink.value = curVal;
+  }
+
+  function computeBalances() {
+    const impUsed = {};
+    const beItemMap = {};
+    db.imports.forEach(i => {
+      impUsed[i.id] = 0;
+      const k = `${i.be}||${i.item}`;
+      if (!beItemMap[k]) beItemMap[k] = { be: i.be, beDate: i.beDate, lc: i.lc, lcDate: i.lcDate, bank: i.bank, item: i.item, date: i.date, imp: 0, used: 0, ids: [] };
+      beItemMap[k].imp += i.qty;
+      beItemMap[k].ids.push(i.id);
+    });
+
+    db.productions.forEach(p => {
+      const siImp = db.imports.find(i => i.be === p.siBE && i.item.toLowerCase().includes('silicon'));
+      if (siImp) impUsed[siImp.id] += p.siKg;
+      const caImp = db.imports.find(i => i.be === p.caBE && i.item.toLowerCase().includes('cast'));
+      if (caImp) impUsed[caImp.id] += p.caKg;
+      const glImp = db.imports.find(i => i.be === p.glBE && i.item.toLowerCase().includes('glue'));
+      if (glImp) impUsed[glImp.id] += p.glKg;
+    });
+
+    db.exports.forEach(e => {
+      if (e.linkBE && impUsed[e.linkBE] !== undefined) impUsed[e.linkBE] += e.qty;
+    });
+
+    Object.values(beItemMap).forEach(r => {
+      r.used = r.ids.reduce((s, id) => s + (impUsed[id] || 0), 0);
+    });
+
+    return { impUsed, beItemMap };
   }
 
   function renderAll() {
-    populateItemDropdowns();
+    populateDropdowns();
     populateBESelects();
     calcSelfFormula();
+
+    const { impUsed, beItemMap } = computeBalances();
 
     const totImpKg = db.imports.reduce((s, x) => s + x.qty, 0);
     const totImpUsd = db.imports.reduce((s, x) => s + x.val, 0);
@@ -849,7 +1040,6 @@
     const vaUsd = totExpUsd - totImpUsd;
     const vaPct = totImpUsd > 0 ? (vaUsd / totImpUsd) * 100 : 0;
 
-    // Dashboard (Bond-Wise) KPIs
     document.getElementById('bondKpiGrid').innerHTML = `
       <div class="kpi"><div class="label">Bond Import</div><div class="val">${totImpKg.toFixed(2)} Kg</div><div class="sub">$${totImpUsd.toFixed(2)} USD</div></div>
       <div class="kpi"><div class="label">Bond Export</div><div class="val">${totExpKg.toFixed(2)} Kg</div><div class="sub">$${totExpUsd.toFixed(2)} USD</div></div>
@@ -857,86 +1047,111 @@
       <div class="kpi"><div class="label">Value Addition</div><div class="val">$${vaUsd.toFixed(2)}</div><div class="sub">${vaPct.toFixed(2)}% vs Import USD</div></div>
     `;
 
-    // Bond-Wise Item Summary
-    let sBE = 0, sImp = 0, sExp = 0, sImpU = 0, sExpU = 0;
+    // Bonding Item-Wise Summary + 720d
+    let sBE = 0, sImp = 0, sUsed = 0, sImpU = 0, sExpU = 0;
     document.getElementById('bondSummaryBody').innerHTML = db.importItems.map(item => {
       const imps = db.imports.filter(i => i.item === item);
       const impKg = imps.reduce((s, x) => s + x.qty, 0);
       const impU = imps.reduce((s, x) => s + x.val, 0);
-      let used = 0, expU = 0;
-      if (item === 'Silicon Coated Paper') used += db.productions.reduce((s, p) => s + p.siKg, 0);
-      if (item === 'Cast Coated Paper') used += db.productions.reduce((s, p) => s + p.caKg, 0);
-      if (item === 'Glue/ Adhesive') used += db.productions.reduce((s, p) => s + p.glKg, 0);
-      db.exports.forEach(e => {
-        if (e.linkBE && e.linkBE.endsWith('||' + item)) { used += e.qty; expU += e.val; }
-      });
-      sBE += imps.length; sImp += impKg; sExp += used; sImpU += impU; sExpU += expU;
+      const usedKg = imps.reduce((s, x) => s + (impUsed[x.id] || 0), 0);
+      const expU = db.exports.filter(e => {
+        const linked = db.imports.find(i => i.id === e.linkBE);
+        return linked && linked.item === item;
+      }).reduce((s, e) => s + e.val, 0);
+
+      // Earliest bond tenure among remaining imports
+      const activeImps = imps.filter(i => (i.qty - (impUsed[i.id] || 0)) > 0.0001).sort((a, b) => a.date.localeCompare(b.date));
+      const tenure = activeImps.length ? getBondTenure720(activeImps[0].date) : { text: '-', cls: 'badge' };
+
+      sBE += imps.length; sImp += impKg; sUsed += usedKg; sImpU += impU; sExpU += expU;
       return `<tr>
         <td><b>${item}</b></td><td class="num">${imps.length}</td>
-        <td class="num">${impKg.toFixed(3)}</td><td class="num">${used.toFixed(3)}</td>
-        <td class="num"><b>${(impKg - used).toFixed(3)}</b></td>
+        <td class="num">${impKg.toFixed(3)}</td><td class="num">${usedKg.toFixed(3)}</td>
+        <td class="num"><b>${(impKg - usedKg).toFixed(3)}</b></td>
         <td class="num">${impU.toFixed(2)}</td><td class="num">${expU.toFixed(2)}</td>
         <td class="num"><b>${(expU - impU).toFixed(2)}</b></td>
+        <td><span class="${tenure.cls}">${tenure.text}</span></td>
       </tr>`;
     }).join('');
     document.getElementById('bondSummaryFoot').innerHTML = `<tr>
-      <td>TOTAL</td><td class="num">${sBE}</td><td class="num">${sImp.toFixed(3)}</td><td class="num">${sExp.toFixed(3)}</td>
-      <td class="num">${(sImp - sExp).toFixed(3)}</td><td class="num">${sImpU.toFixed(2)}</td>
-      <td class="num">${sExpU.toFixed(2)}</td><td class="num">${(sExpU - sImpU).toFixed(2)}</td>
+      <td>TOTAL</td><td class="num">${sBE}</td><td class="num">${sImp.toFixed(3)}</td><td class="num">${sUsed.toFixed(3)}</td>
+      <td class="num">${(sImp - sUsed).toFixed(3)}</td><td class="num">${sImpU.toFixed(2)}</td>
+      <td class="num">${sExpU.toFixed(2)}</td><td class="num">${(sExpU - sImpU).toFixed(2)}</td><td></td>
     </tr>`;
 
-    // LC Summary (Physical Delivery-Wise)
+    // B/E Balance Table
+    document.getElementById('beBalanceBody').innerHTML = Object.values(beItemMap).map(r => {
+      const t = getBondTenure720(r.date);
+      return `<tr>
+        <td><b>${fmtCombo(r.be, r.beDate)}</b></td><td>${fmtCombo(r.lc, r.lcDate)}</td><td>${r.bank || '-'}</td>
+        <td><span class="badge">${r.item}</span></td>
+        <td class="num">${r.imp.toFixed(3)}</td><td class="num">${r.used.toFixed(3)}</td>
+        <td class="num"><b>${(r.imp - r.used).toFixed(3)}</b></td>
+        <td><span class="${t.cls}">${t.text}</span></td>
+      </tr>`;
+    }).join('');
+
+    // LC Summary (Item-Wise Imports + B/E Balance + Bond-Wise B/E Balance)
+    const fLC = document.getElementById('lcFilterSelect').value;
+    const fLcItem = document.getElementById('lcFilterItem').value;
+    const lcImps = db.imports.filter(i => (!fLC || i.lc === fLC) && (!fLcItem || i.item === fLcItem));
+
+    // Group by item
+    const byItem = {};
+    lcImps.forEach(i => {
+      if (!byItem[i.item]) byItem[i.item] = [];
+      byItem[i.item].push(i);
+    });
+
+    let lcHtml = '';
+    let lcTotImp = 0, lcTotUsed = 0, lcTotBal = 0;
+    Object.keys(byItem).sort().forEach(itemName => {
+      const rows = byItem[itemName];
+      const itemImp = rows.reduce((s, x) => s + x.qty, 0);
+      const itemUsed = rows.reduce((s, x) => s + (impUsed[x.id] || 0), 0);
+      const itemBal = itemImp - itemUsed;
+      lcTotImp += itemImp; lcTotUsed += itemUsed; lcTotBal += itemBal;
+
+      lcHtml += `<tr class="group-row"><td colspan="10">Item: ${itemName} (${rows.length} Imports) — Total Imp: ${itemImp.toFixed(3)} Kg | Bal: ${itemBal.toFixed(3)} Kg</td></tr>`;
+      rows.forEach(i => {
+        const used = impUsed[i.id] || 0;
+        const bal = i.qty - used;
+        const bondBeKey = `${i.be}||${i.item}`;
+        const bondBeBal = beItemMap[bondBeKey] ? (beItemMap[bondBeKey].imp - beItemMap[bondBeKey].used) : bal;
+        const t = getBondTenure720(i.date);
+        lcHtml += `<tr>
+          <td>${fmtCombo(i.lc, i.lcDate)}</td><td>${i.bank || '-'}</td><td>${i.item}</td>
+          <td><b>${fmtCombo(i.be, i.beDate)}</b></td><td>${i.date}</td>
+          <td class="num">${i.qty.toFixed(3)}</td><td class="num">${used.toFixed(3)}</td>
+          <td class="num"><b>${bal.toFixed(3)}</b></td>
+          <td><span class="${t.cls}">${t.text}</span></td>
+          <td class="num"><b>${bondBeBal.toFixed(3)}</b></td>
+        </tr>`;
+      });
+    });
+    document.getElementById('lcSummaryBody').innerHTML = lcHtml || `<tr><td colspan="10">No import records found.</td></tr>`;
+    document.getElementById('lcSummaryFoot').innerHTML = `<tr>
+      <td colspan="5">TOTAL</td><td class="num">${lcTotImp.toFixed(3)}</td><td class="num">${lcTotUsed.toFixed(3)}</td>
+      <td class="num">${lcTotBal.toFixed(3)}</td><td></td><td class="num">${lcTotBal.toFixed(3)}</td>
+    </tr>`;
+
+    // LC Physical Delivery Summary
     const lcMap = {};
     db.exports.forEach(e => {
       const k = fmtCombo(e.lc || 'NO-LC', e.lcDate);
-      if (!lcMap[k]) lcMap[k] = { lc: k, items: new Set(), deliveries: 0, qty: 0, val: 0, fare: 0 };
-      lcMap[k].items.add(e.item);
-      lcMap[k].deliveries += 1;
-      lcMap[k].qty += e.qty;
-      lcMap[k].val += e.val;
-      lcMap[k].fare += e.fare;
+      if (!lcMap[k]) lcMap[k] = { lc: k, items: new Set(), trucks: 0, qty: 0, val: 0, fare: 0 };
+      lcMap[k].items.add(e.item); lcMap[k].trucks += 1; lcMap[k].qty += e.qty; lcMap[k].val += e.val; lcMap[k].fare += e.fare;
     });
-    const lcRows = Object.values(lcMap);
-    const lcQty = lcRows.reduce((s, r) => s + r.qty, 0);
-    const lcVal = lcRows.reduce((s, r) => s + r.val, 0);
-    const lcFare = lcRows.reduce((s, r) => s + r.fare, 0);
+    const lcDelRows = Object.values(lcMap);
     document.getElementById('lcKpiGrid').innerHTML = `
-      <div class="kpi"><div class="label">Active Export LCs</div><div class="val">${lcRows.length}</div></div>
-      <div class="kpi"><div class="label">Physical Delivered</div><div class="val">${lcQty.toFixed(2)} Kg</div></div>
-      <div class="kpi"><div class="label">Delivery Value</div><div class="val">$${lcVal.toFixed(2)}</div></div>
-      <div class="kpi"><div class="label">Total Truck Fare</div><div class="val">${lcFare.toFixed(2)}</div></div>
+      <div class="kpi"><div class="label">Filtered Imports</div><div class="val">${lcTotImp.toFixed(2)} Kg</div></div>
+      <div class="kpi"><div class="label">Filtered B/E Balance</div><div class="val">${lcTotBal.toFixed(2)} Kg</div></div>
+      <div class="kpi"><div class="label">Export LCs</div><div class="val">${lcDelRows.length}</div></div>
+      <div class="kpi"><div class="label">Physical Delivered</div><div class="val">${totExpKg.toFixed(2)} Kg</div></div>
     `;
-    document.getElementById('lcSummaryBody').innerHTML = lcRows.map(r => `
-      <tr>
-        <td><b>${r.lc}</b></td><td>${[...r.items].join(', ')}</td><td class="num">${r.deliveries}</td>
-        <td class="num"><b>${r.qty.toFixed(3)}</b></td><td class="num">${r.val.toFixed(2)}</td><td class="num">${r.fare.toFixed(2)}</td>
-      </tr>`).join('');
-    document.getElementById('lcSummaryFoot').innerHTML = `<tr>
-      <td colspan="2">TOTAL</td><td class="num">${db.exports.length}</td>
-      <td class="num">${lcQty.toFixed(3)}</td><td class="num">${lcVal.toFixed(2)}</td><td class="num">${lcFare.toFixed(2)}</td>
-    </tr>`;
-
-    // B/E Balance
-    const beMap = {};
-    db.imports.forEach(i => {
-      const k = `${i.be}||${i.item}`;
-      if (!beMap[k]) beMap[k] = { be: fmtCombo(i.be, i.beDate), lc: fmtCombo(i.lc, i.lcDate), item: i.item, imp: 0, used: 0 };
-      beMap[k].imp += i.qty;
-    });
-    db.productions.forEach(p => {
-      Object.keys(beMap).forEach(k => {
-        if (k.startsWith(p.siBE + '||Silicon')) beMap[k].used += p.siKg;
-        if (k.startsWith(p.caBE + '||Cast')) beMap[k].used += p.caKg;
-        if (k.startsWith(p.glBE + '||Glue')) beMap[k].used += p.glKg;
-      });
-    });
-    db.exports.forEach(e => { if (e.linkBE && beMap[e.linkBE]) beMap[e.linkBE].used += e.qty; });
-    document.getElementById('beBalanceBody').innerHTML = Object.values(beMap).map(r => `
-      <tr>
-        <td><b>${r.be}</b></td><td>${r.lc}</td><td><span class="badge">${r.item}</span></td>
-        <td class="num">${r.imp.toFixed(3)}</td><td class="num">${r.used.toFixed(3)}</td>
-        <td class="num"><b>${(r.imp - r.used).toFixed(3)}</b></td>
-      </tr>`).join('');
+    document.getElementById('lcDeliveryBody').innerHTML = lcDelRows.map(r => `
+      <tr><td><b>${r.lc}</b></td><td>${[...r.items].join(', ')}</td><td class="num">${r.trucks}</td>
+      <td class="num"><b>${r.qty.toFixed(3)}</b></td><td class="num">${r.val.toFixed(2)}</td><td class="num">${r.fare.toFixed(2)}</td></tr>`).join('');
 
     // Filtered Imports
     const fItem = document.getElementById('impFilterItem').value;
@@ -947,14 +1162,17 @@
     const fPkt = fImps.reduce((s, x) => s + x.pkt, 0);
     const fRoll = fImps.reduce((s, x) => s + x.roll, 0);
 
-    document.getElementById('impBondBody').innerHTML = fImps.map((x, i) => `
-      <tr>
-        <td>${i + 1}</td><td>${x.bondPage}</td><td>${x.date}</td><td>${fmtCombo(x.lc, x.lcDate)}</td><td>${x.bank}</td>
+    document.getElementById('impBondBody').innerHTML = fImps.map((x, i) => {
+      const t = getBondTenure720(x.date);
+      return `<tr>
+        <td>${i + 1}</td><td>${x.bondPage}</td><td>${x.date}</td><td>${fmtCombo(x.lc, x.lcDate)}</td><td>${x.bank || '-'}</td>
         <td>${fmtCombo(x.inv, x.invDate)}</td><td><b>${fmtCombo(x.be, x.beDate)}</b></td><td>${fmtCombo(x.ip, x.ipDate)}</td><td>${x.item}</td>
         <td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.val.toFixed(2)}</td>
+        <td><span class="${t.cls}">${t.text}</span></td>
         <td class="no-print"><button class="btn btn-warning" onclick="editImport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteImport('${x.id}')">Del</button></td>
-      </tr>`).join('');
-    document.getElementById('impBondFoot').innerHTML = `<tr><td colspan="9">TOTAL</td><td class="num">${fQty.toFixed(3)}</td><td class="num">${fVal.toFixed(2)}</td><td class="no-print"></td></tr>`;
+      </tr>`;
+    }).join('');
+    document.getElementById('impBondFoot').innerHTML = `<tr><td colspan="9">TOTAL</td><td class="num">${fQty.toFixed(3)}</td><td class="num">${fVal.toFixed(2)}</td><td colspan="2"></td></tr>`;
 
     document.getElementById('impStockBody').innerHTML = fImps.map((x, i) => `
       <tr>
@@ -981,19 +1199,19 @@
     document.getElementById('expBondBody').innerHTML = db.exports.map(x => `
       <tr>
         <td>${x.date}</td><td>${fmtCombo(x.lc, x.lcDate)}</td><td>${fmtCombo(x.inv, x.invDate)}</td><td>${fmtCombo(x.be, x.beDate)}</td>
-        <td>${x.item}</td><td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.val.toFixed(2)}</td>
+        <td>${x.item}</td><td>${x.linkLabel || '-'}</td><td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.val.toFixed(2)}</td>
         <td class="no-print"><button class="btn btn-warning" onclick="editExport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteExport('${x.id}')">Del</button></td>
       </tr>`).join('');
-    document.getElementById('expBondFoot').innerHTML = `<tr><td colspan="5">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eVal.toFixed(2)}</td><td class="no-print"></td></tr>`;
+    document.getElementById('expBondFoot').innerHTML = `<tr><td colspan="6">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eVal.toFixed(2)}</td><td class="no-print"></td></tr>`;
 
     document.getElementById('expLogBody').innerHTML = db.exports.map(x => `
       <tr>
-        <td>${x.date}</td><td>${x.truck}</td><td>${x.item}</td><td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.fare.toFixed(2)}</td>
+        <td>${x.date}</td><td>${x.truck}</td><td>${x.item}</td><td>${x.linkLabel || '-'}</td>
+        <td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.fare.toFixed(2)}</td>
         <td class="no-print"><button class="btn btn-warning" onclick="editExport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteExport('${x.id}')">Del</button></td>
       </tr>`).join('');
-    document.getElementById('expLogFoot').innerHTML = `<tr><td colspan="3">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eFare.toFixed(2)}</td><td class="no-print"></td></tr>`;
+    document.getElementById('expLogFoot').innerHTML = `<tr><td colspan="4">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eFare.toFixed(2)}</td><td class="no-print"></td></tr>`;
 
-    // Self KPI
     const selfPkts = db.productions.reduce((s, x) => s + x.pkts, 0);
     const selfKg = db.productions.reduce((s, x) => s + x.totalWt, 0);
     document.getElementById('selfKpi').innerHTML = `
@@ -1026,7 +1244,8 @@
         if (p.date < from) open -= wt; else if (p.date <= to) pUsed += wt;
       });
       db.exports.forEach(e => {
-        if (e.linkBE && e.linkBE.endsWith('||' + item)) { if (e.date < from) open -= e.qty; else if (e.date <= to) pUsed += e.qty; }
+        const linked = db.imports.find(i => i.id === e.linkBE);
+        if (linked && linked.item === item) { if (e.date < from) open -= e.qty; else if (e.date <= to) pUsed += e.qty; }
       });
       return `<tr><td><b>${item}</b></td><td class="num">${open.toFixed(3)}</td><td class="num">${pImp.toFixed(3)}</td><td class="num">${pUsed.toFixed(3)}</td><td class="num"><b>${(open + pImp - pUsed).toFixed(3)}</b></td></tr>`;
     }).join('');
