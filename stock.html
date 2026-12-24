@@ -139,7 +139,7 @@
 <header class="no-print">
   <div>
     <h1>ASM Packall Export Industry Ltd.</h1>
-    <div class="sub">Bonded Warehouse Inventory • Audit/Bond Summary • 720d Tenure • Auto Bank Code</div>
+    <div class="sub">Bonded Warehouse Inventory • Audit/Bond Summary • 720d Tenure • Auto LC & EXP Bank Codes</div>
   </div>
   <div class="header-actions">
     <button class="btn btn-outline" onclick="exportBackup()">⬇ Backup JSON</button>
@@ -167,7 +167,7 @@
     <p id="printReportTitle" style="margin:4px 0 0;">Bonded Warehouse Inventory Statement</p>
   </div>
 
-  <!-- DASHBOARD (BOND-WISE SUMMARY WITH EXCEL HEADS) -->
+  <!-- DASHBOARD -->
   <section id="dashboard" class="tab-panel active">
     <div class="kpi-grid" id="bondKpiGrid"></div>
 
@@ -180,23 +180,13 @@
         <table id="bondSummaryTable">
           <thead>
             <tr>
-              <th>SL</th>
-              <th>Name of goods</th>
-              <th class="num">Opening Balance (Kg)</th>
-              <th class="num">Invoice Value (US $)</th>
-              <th class="num">Import Qty (Kg)</th>
-              <th class="num">Import Invoice Value (US $)</th>
-              <th class="num">Total Import (Kg)</th>
-              <th class="num">Total Import Invoice Value (US $)</th>
-              <th class="num">Export Qty (Kg)</th>
-              <th class="num">Gross Weight (Kg)</th>
-              <th class="num">Export Value (US$)</th>
-              <th class="num">Wastage (Kg)</th>
-              <th class="num">Total Export (Kg)</th>
-              <th class="num">Closing Balance (Kg)</th>
-              <th class="num">Closing Balance Value (US$)</th>
-              <th class="num">Value Addition (%)</th>
-              <th>720d Left</th>
+              <th>SL</th><th>Name of goods</th><th class="num">Opening Balance (Kg)</th><th class="num">Invoice Value (US $)</th>
+              <th class="num">Import Qty (Kg)</th><th class="num">Import Invoice Value (US $)</th>
+              <th class="num">Total Import (Kg)</th><th class="num">Total Import Invoice Value (US $)</th>
+              <th class="num">Export Qty (Kg)</th><th class="num">Gross Weight (Kg)</th>
+              <th class="num">Export Value (US$)</th><th class="num">Wastage (Kg)</th>
+              <th class="num">Total Export (Kg)</th><th class="num">Closing Balance (Kg)</th>
+              <th class="num">Closing Balance Value (US$)</th><th class="num">Value Addition (%)</th><th>720d Left</th>
             </tr>
           </thead>
           <tbody id="bondSummaryBody"></tbody>
@@ -228,14 +218,12 @@
   <!-- LC SUMMARY -->
   <section id="lcSummary" class="tab-panel">
     <div class="kpi-grid" id="lcKpiGrid"></div>
-
     <div class="card no-print">
       <div class="form-grid" style="align-items:end;">
         <div class="field"><label>Filter by LC No</label><select id="lcFilterSelect" onchange="renderAll()"></select></div>
         <div class="field"><label>Filter by Import Item</label><select id="lcFilterItem" onchange="renderAll()"></select></div>
       </div>
     </div>
-
     <div class="card">
       <div class="card-header">
         <h2>LC Summary — Item-Wise Imports, B/E Balance & Bond-Wise B/E Balance</h2>
@@ -255,7 +243,6 @@
         </table>
       </div>
     </div>
-
     <div class="card">
       <div class="card-header">
         <h2>Physical Delivery Summary (By LC)</h2>
@@ -460,12 +447,13 @@
             </div>
           </div>
           <div class="field">
-            <label>EXP No & Date</label>
+            <label>EXP No & Date (Auto Bank)</label>
             <div class="combo-row">
-              <input id="expNo" placeholder="0075-26" />
+              <input id="expNo" placeholder="e.g. 036-0075-26" oninput="autoFillBankFromEXP()" />
               <input id="expNoDate" type="date" />
             </div>
           </div>
+          <div class="field"><label>EXP Bank Name (Auto)</label><input id="expBank" placeholder="Auto from EXP code" /></div>
           <div class="field"><label>Export Goods *</label><select id="expItem" required></select></div>
           <div class="field"><label>Select Import B/E (LC in bracket)</label><select id="expLinkBE"></select></div>
           <div class="field"><label>Export Quantity (Kg) *</label><input id="expQty" type="number" step="0.001" required /></div>
@@ -496,7 +484,7 @@
               <th>Export Permit No & Date</th><th>Bill of Export No & Date</th><th>Export Goods</th>
               <th class="num">Export Qty (Kg)</th><th class="num">Gross Wt (Kg)</th><th class="num">Wastage (Kg)</th>
               <th class="num">Total Export Qty (Kg)</th><th class="num">Export Value (US$)</th>
-              <th class="num">Total Export Value - US$</th><th>EXP No & Date</th><th>Linked B/E (LC)</th>
+              <th class="num">Total Export Value - US$</th><th>EXP No & Date</th><th>Bank</th><th>Linked B/E (LC)</th>
               <th class="no-print">Action</th>
             </tr>
           </thead>
@@ -515,7 +503,7 @@
         <table id="expLogTable">
           <thead>
             <tr>
-              <th>Export Date</th><th>Truck No</th><th>Export Goods</th><th>Linked B/E (LC)</th>
+              <th>Export Date</th><th>Truck No</th><th>Export Goods</th><th>EXP No & Date</th><th>Bank</th><th>Linked B/E (LC)</th>
               <th class="num">Qty (Kg)</th><th class="num">Truck Fare</th><th class="no-print">Action</th>
             </tr>
           </thead>
@@ -547,7 +535,6 @@
         </div>
       </div>
     </div>
-
     <div class="card">
       <div class="card-header">
         <h2 id="repTitle">Import Item-Wise Stock Summary Statement</h2>
@@ -570,18 +557,35 @@
   <!-- ITEMS & BANK CODES MANAGER -->
   <section id="items" class="tab-panel">
     <div class="card">
-      <div class="card-header"><h2 id="bankFormTitle">Bank Codes Manager (Auto Bank Name from LC Code)</h2></div>
+      <div class="card-header"><h2 id="bankFormTitle">Import LC Bank Codes (Auto Bank Name from LC Code)</h2></div>
       <form id="bankForm" onsubmit="saveBankCode(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
         <input type="hidden" id="bankEditId" />
-        <input id="bankCodeInput" placeholder="Code (e.g. 3036)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; width:160px;" />
+        <input id="bankCodeInput" placeholder="LC Code (e.g. 3036)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; width:160px;" />
         <input id="bankNameInput" placeholder="Bank Name (e.g. Jamuna Bank)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:220px;" />
-        <button type="submit" class="btn btn-primary">Save Bank Code</button>
+        <button type="submit" class="btn btn-primary">Save LC Bank Code</button>
         <button type="button" class="btn btn-outline" onclick="resetBankForm()">Cancel</button>
       </form>
       <div class="table-wrap">
         <table>
           <thead><tr><th>LC Prefix Code</th><th>Bank Name</th><th>Action</th></tr></thead>
           <tbody id="bankCodeBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 id="expBankFormTitle">EXP Bank Codes (Auto Bank Name for Export EXP No)</h2></div>
+      <form id="expBankForm" onsubmit="saveExpBankCode(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <input type="hidden" id="expBankEditId" />
+        <input id="expBankCodeInput" placeholder="EXP Code (e.g. 036)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; width:160px;" />
+        <input id="expBankNameInput" placeholder="Bank Name (e.g. Jamuna Bank)" required style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; min-width:220px;" />
+        <button type="submit" class="btn btn-primary">Save EXP Bank Code</button>
+        <button type="button" class="btn btn-outline" onclick="resetExpBankForm()">Cancel</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>EXP Prefix Code</th><th>Bank Name</th><th>Action</th></tr></thead>
+          <tbody id="expBankCodeBody"></tbody>
         </table>
       </div>
     </div>
@@ -623,11 +627,12 @@
     'Back Board', 'Size Tag', 'Price Tag', 'Hang Tag', 'Neck Board', 'Self (Finished)'
   ];
   const DEFAULT_BANKS = [{ id: 'BNK_1', code: '3036', name: 'Jamuna Bank' }];
+  const DEFAULT_EXP_BANKS = [{ id: 'EBNK_1', code: '036', name: 'Jamuna Bank' }];
 
   (function setupUniquePWA() {
     const scope = location.pathname.endsWith('/') ? location.pathname : location.pathname.replace(/[^/]+$/, '');
     const manifest = {
-      id: 'asm-packall-stock-v6',
+      id: 'asm-packall-stock-v7',
       name: 'ASM Packall Bonded Stock',
       short_name: 'ASM Stock',
       start_url: scope || '/stock/',
@@ -643,14 +648,16 @@
     document.head.appendChild(link);
   })();
 
-  const KEY = 'asm_packall_stock_v6';
+  const KEY = 'asm_packall_stock_v7';
   let db = JSON.parse(localStorage.getItem(KEY) || 'null') || {
     imports: [], productions: [], exports: [],
     importItems: [...DEFAULT_IMP_ITEMS],
     exportItems: [...DEFAULT_EXP_ITEMS],
-    bankCodes: [...DEFAULT_BANKS]
+    bankCodes: [...DEFAULT_BANKS],
+    expBankCodes: [...DEFAULT_EXP_BANKS]
   };
   if (!db.bankCodes || !db.bankCodes.length) db.bankCodes = [...DEFAULT_BANKS];
+  if (!db.expBankCodes || !db.expBankCodes.length) db.expBankCodes = [...DEFAULT_EXP_BANKS];
 
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('impDate').value = today;
@@ -668,55 +675,64 @@
     const now = new Date();
     const diffDays = Math.floor((expiry - now) / (24 * 60 * 60 * 1000));
     if (diffDays < 0) return { text: `Expired (${Math.abs(diffDays)}d)`, cls: 'badge badge-exp' };
-
     let years = expiry.getFullYear() - now.getFullYear();
     let months = expiry.getMonth() - now.getMonth();
     let days = expiry.getDate() - now.getDate();
     if (days < 0) { months -= 1; days += new Date(expiry.getFullYear(), expiry.getMonth(), 0).getDate(); }
     if (months < 0) { years -= 1; months += 12; }
     years = Math.max(0, years);
-
     return { text: `${years} বছর ${months} মাস ${days} দিন`, cls: diffDays <= 90 ? 'badge badge-warn' : 'badge badge-ok' };
   }
 
+  // --- LC BANK CODES (IMPORT) ---
   function autoFillBankFromLC() {
     const lc = (document.getElementById('impLC').value || '').trim();
     if (!lc) return;
     const match = db.bankCodes.find(b => lc.startsWith(b.code));
     if (match) document.getElementById('impBank').value = match.name;
   }
-
   function saveBankCode(e) {
     e.preventDefault();
     const editId = document.getElementById('bankEditId').value;
-    const rec = {
-      id: editId || 'BNK_' + Date.now(),
-      code: document.getElementById('bankCodeInput').value.trim(),
-      name: document.getElementById('bankNameInput').value.trim()
-    };
+    const rec = { id: editId || 'BNK_' + Date.now(), code: document.getElementById('bankCodeInput').value.trim(), name: document.getElementById('bankNameInput').value.trim() };
     if (editId) { const i = db.bankCodes.findIndex(x => x.id === editId); if (i > -1) db.bankCodes[i] = rec; }
     else db.bankCodes.push(rec);
     resetBankForm(); persist();
   }
-
   function editBankCode(id) {
     const b = db.bankCodes.find(x => x.id === id); if (!b) return;
     document.getElementById('bankEditId').value = b.id;
     document.getElementById('bankCodeInput').value = b.code;
     document.getElementById('bankNameInput').value = b.name;
-    document.getElementById('bankFormTitle').textContent = 'Edit Bank Code';
+    document.getElementById('bankFormTitle').textContent = 'Edit Import LC Bank Code';
   }
+  function deleteBankCode(id) { if (!confirm('Delete this LC bank code?')) return; db.bankCodes = db.bankCodes.filter(x => x.id !== id); persist(); }
+  function resetBankForm() { document.getElementById('bankForm').reset(); document.getElementById('bankEditId').value = ''; document.getElementById('bankFormTitle').textContent = 'Import LC Bank Codes (Auto Bank Name from LC Code)'; }
 
-  function deleteBankCode(id) {
-    if (!confirm('Delete this bank code?')) return;
-    db.bankCodes = db.bankCodes.filter(x => x.id !== id); persist();
+  // --- EXP BANK CODES (EXPORT) ---
+  function autoFillBankFromEXP() {
+    const expNo = (document.getElementById('expNo').value || '').trim();
+    if (!expNo) return;
+    const match = db.expBankCodes.find(b => expNo.startsWith(b.code));
+    if (match) document.getElementById('expBank').value = match.name;
   }
-
-  function resetBankForm() {
-    document.getElementById('bankForm').reset();
-    document.getElementById('bankEditId').value = '';
-    document.getElementById('bankFormTitle').textContent = 'Bank Codes Manager (Auto Bank Name from LC Code)';
+  function saveExpBankCode(e) {
+    e.preventDefault();
+    const editId = document.getElementById('expBankEditId').value;
+    const rec = { id: editId || 'EBNK_' + Date.now(), code: document.getElementById('expBankCodeInput').value.trim(), name: document.getElementById('expBankNameInput').value.trim() };
+    if (editId) { const i = db.expBankCodes.findIndex(x => x.id === editId); if (i > -1) db.expBankCodes[i] = rec; }
+    else db.expBankCodes.push(rec);
+    resetExpBankForm(); persist();
   }
+  function editExpBankCode(id) {
+    const b = db.expBankCodes.find(x => x.id === id); if (!b) return;
+    document.getElementById('expBankEditId').value = b.id;
+    document.getElementById('expBankCodeInput').value = b.code;
+    document.getElementById('expBankNameInput').value = b.name;
+    document.getElementById('expBankFormTitle').textContent = 'Edit EXP Bank Code';
+  }
+  function deleteExpBankCode(id) { if (!confirm('Delete this EXP bank code?')) return; db.expBankCodes = db.expBankCodes.filter(x => x.id !== id); persist(); }
+  function resetExpBankForm() { document.getElementById('expBankForm').reset(); document.getElementById('expBankEditId').value = ''; document.getElementById('expBankFormTitle').textContent = 'EXP Bank Codes (Auto Bank Name for Export EXP No)'; }
 
   function persist() { localStorage.setItem(KEY, JSON.stringify(db)); renderAll(); }
 
@@ -733,7 +749,6 @@
     if (!arr.includes(name)) arr.push(name);
     input.value = ''; persist();
   }
-
   function removeCustomItem(type, name) {
     if (!confirm(`Remove "${name}"?`)) return;
     if (type === 'import') db.importItems = db.importItems.filter(x => x !== name);
@@ -775,6 +790,12 @@
         <button class="btn btn-warning" onclick="editBankCode('${b.id}')">Edit</button>
         <button class="btn btn-danger" onclick="deleteBankCode('${b.id}')">Del</button>
       </td></tr>`).join('');
+
+    document.getElementById('expBankCodeBody').innerHTML = db.expBankCodes.map(b => `
+      <tr><td><b>${b.code}</b></td><td>${b.name}</td><td>
+        <button class="btn btn-warning" onclick="editExpBankCode('${b.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="deleteExpBankCode('${b.id}')">Del</button>
+      </td></tr>`).join('');
   }
 
   function syncGSMFromBE(kind) {
@@ -813,55 +834,36 @@
       id: editId || 'IMP_' + Date.now(),
       bondPage: document.getElementById('impBondPage').value.trim(),
       date: document.getElementById('impDate').value,
-      lc: document.getElementById('impLC').value.trim(),
-      lcDate: document.getElementById('impLCDate').value,
+      lc: document.getElementById('impLC').value.trim(), lcDate: document.getElementById('impLCDate').value,
       bank: document.getElementById('impBank').value.trim(),
-      inv: document.getElementById('impInv').value.trim(),
-      invDate: document.getElementById('impInvDate').value,
-      be: document.getElementById('impBE').value.trim(),
-      beDate: document.getElementById('impBEDate').value,
-      ip: document.getElementById('impIP').value.trim(),
-      ipDate: document.getElementById('impIPDate').value,
-      item: document.getElementById('impItem').value,
-      size: document.getElementById('impSize').value.trim(),
-      gsm: parseFloat(document.getElementById('impGSM').value) || 0,
-      sheets: parseFloat(document.getElementById('impSheets').value) || 0,
-      pkt: parseFloat(document.getElementById('impPkt').value) || 0,
-      roll: parseFloat(document.getElementById('impRoll').value) || 0,
+      inv: document.getElementById('impInv').value.trim(), invDate: document.getElementById('impInvDate').value,
+      be: document.getElementById('impBE').value.trim(), beDate: document.getElementById('impBEDate').value,
+      ip: document.getElementById('impIP').value.trim(), ipDate: document.getElementById('impIPDate').value,
+      item: document.getElementById('impItem').value, size: document.getElementById('impSize').value.trim(),
+      gsm: parseFloat(document.getElementById('impGSM').value) || 0, sheets: parseFloat(document.getElementById('impSheets').value) || 0,
+      pkt: parseFloat(document.getElementById('impPkt').value) || 0, roll: parseFloat(document.getElementById('impRoll').value) || 0,
       qty, val, totVal: totValRaw !== '' ? parseFloat(totValRaw) || 0 : val
     };
     if (editId) { const i = db.imports.findIndex(x => x.id === editId); if (i > -1) db.imports[i] = rec; }
     else db.imports.push(rec);
     resetImportForm(); persist();
   }
-
   function editImport(id) {
     const x = db.imports.find(r => r.id === id); if (!x) return;
-    document.getElementById('impEditId').value = x.id;
-    document.getElementById('impBondPage').value = x.bondPage;
-    document.getElementById('impDate').value = x.date;
-    document.getElementById('impLC').value = x.lc;
-    document.getElementById('impLCDate').value = x.lcDate || '';
-    document.getElementById('impBank').value = x.bank;
-    document.getElementById('impInv').value = x.inv;
-    document.getElementById('impInvDate').value = x.invDate || '';
-    document.getElementById('impBE').value = x.be;
-    document.getElementById('impBEDate').value = x.beDate || '';
-    document.getElementById('impIP').value = x.ip;
-    document.getElementById('impIPDate').value = x.ipDate || '';
-    document.getElementById('impItem').value = x.item;
-    document.getElementById('impSize').value = x.size;
-    document.getElementById('impGSM').value = x.gsm || '';
-    document.getElementById('impSheets').value = x.sheets || '';
-    document.getElementById('impPkt').value = x.pkt;
-    document.getElementById('impRoll').value = x.roll;
-    document.getElementById('impQty').value = x.qty;
-    document.getElementById('impVal').value = x.val;
+    document.getElementById('impEditId').value = x.id; document.getElementById('impBondPage').value = x.bondPage;
+    document.getElementById('impDate').value = x.date; document.getElementById('impLC').value = x.lc;
+    document.getElementById('impLCDate').value = x.lcDate || ''; document.getElementById('impBank').value = x.bank;
+    document.getElementById('impInv').value = x.inv; document.getElementById('impInvDate').value = x.invDate || '';
+    document.getElementById('impBE').value = x.be; document.getElementById('impBEDate').value = x.beDate || '';
+    document.getElementById('impIP').value = x.ip; document.getElementById('impIPDate').value = x.ipDate || '';
+    document.getElementById('impItem').value = x.item; document.getElementById('impSize').value = x.size;
+    document.getElementById('impGSM').value = x.gsm || ''; document.getElementById('impSheets').value = x.sheets || '';
+    document.getElementById('impPkt').value = x.pkt; document.getElementById('impRoll').value = x.roll;
+    document.getElementById('impQty').value = x.qty; document.getElementById('impVal').value = x.val;
     document.getElementById('impTotVal').value = x.totVal ?? x.val;
     document.getElementById('importFormTitle').textContent = 'Edit Import Entry';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-
   function deleteImport(id) { if (confirm('Delete this import entry?')) { db.imports = db.imports.filter(r => r.id !== id); persist(); } }
   function resetImportForm() { document.getElementById('importForm').reset(); document.getElementById('impEditId').value = ''; document.getElementById('impDate').value = today; document.getElementById('importFormTitle').textContent = 'Add Import Entry'; }
 
@@ -878,7 +880,8 @@
   function deleteProduction(id) { if (confirm('Delete this production entry?')) { db.productions = db.productions.filter(r => r.id !== id); persist(); } }
 
   function saveExport(e) {
-    e.preventDefault(); const editId = document.getElementById('expEditId').value;
+    e.preventDefault(); autoFillBankFromEXP();
+    const editId = document.getElementById('expEditId').value;
     const linkSel = document.getElementById('expLinkBE');
     const qty = parseFloat(document.getElementById('expQty').value) || 0;
     const gross = parseFloat(document.getElementById('expGross').value) || 0;
@@ -893,6 +896,7 @@
       permit: document.getElementById('expPermit').value.trim(), permitDate: document.getElementById('expPermitDate').value,
       be: document.getElementById('expBE').value.trim(), beDate: document.getElementById('expBEDate').value,
       expNo: document.getElementById('expNo').value.trim(), expNoDate: document.getElementById('expNoDate').value,
+      bank: document.getElementById('expBank').value.trim(),
       item: document.getElementById('expItem').value,
       linkBE: linkSel.value, linkLabel: linkSel.value ? linkSel.selectedOptions[0].textContent : '-',
       qty, gross, wastage, totQty: qty + wastage, val,
@@ -904,16 +908,14 @@
     else db.exports.push(rec);
     resetExportForm(); persist();
   }
-
   function editExport(id) {
     const x = db.exports.find(r => r.id === id); if (!x) return;
-    document.getElementById('expEditId').value = x.id;
-    document.getElementById('expBondPage').value = x.bondPage || '';
-    document.getElementById('expDate').value = x.date;
-    document.getElementById('expLC').value = x.lc; document.getElementById('expLCDate').value = x.lcDate || '';
+    document.getElementById('expEditId').value = x.id; document.getElementById('expBondPage').value = x.bondPage || '';
+    document.getElementById('expDate').value = x.date; document.getElementById('expLC').value = x.lc; document.getElementById('expLCDate').value = x.lcDate || '';
     document.getElementById('expPermit').value = x.permit || ''; document.getElementById('expPermitDate').value = x.permitDate || '';
     document.getElementById('expBE').value = x.be; document.getElementById('expBEDate').value = x.beDate || '';
     document.getElementById('expNo').value = x.expNo || ''; document.getElementById('expNoDate').value = x.expNoDate || '';
+    document.getElementById('expBank').value = x.bank || '';
     document.getElementById('expItem').value = x.item; document.getElementById('expLinkBE').value = x.linkBE || '';
     document.getElementById('expQty').value = x.qty; document.getElementById('expGross').value = x.gross || 0;
     document.getElementById('expWastage').value = x.wastage || 0; document.getElementById('expVal').value = x.val;
@@ -922,7 +924,6 @@
     document.getElementById('exportFormTitle').textContent = 'Edit Export Entry';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-
   function deleteExport(id) { if (confirm('Delete this export entry?')) { db.exports = db.exports.filter(r => r.id !== id); persist(); } }
   function resetExportForm() { document.getElementById('exportForm').reset(); document.getElementById('expEditId').value = ''; document.getElementById('expDate').value = today; document.getElementById('exportFormTitle').textContent = 'Add Export Entry'; }
 
@@ -968,7 +969,6 @@
   function renderAll() {
     populateDropdowns(); populateBESelects(); calcSelfFormula();
     const { impUsed, beItemMap } = computeBalances();
-
     const totImpKg = db.imports.reduce((s, x) => s + x.qty, 0);
     const totImpUsd = db.imports.reduce((s, x) => s + (x.totVal ?? x.val), 0);
     const totExpKg = db.exports.reduce((s, x) => s + (x.totQty || x.qty), 0);
@@ -983,7 +983,6 @@
       <div class="kpi"><div class="label">Value Addition %</div><div class="val">${vaPct.toFixed(2)}%</div><div class="sub">$${vaUsd.toFixed(2)} USD</div></div>
     `;
 
-    // Bond Wise Summary (Excel Heads)
     let tOpen = 0, tOpenU = 0, tImp = 0, tImpU = 0, tExp = 0, tGross = 0, tExpU = 0, tWaste = 0, tTotExp = 0, tClose = 0, tCloseU = 0;
     document.getElementById('bondSummaryBody').innerHTML = db.importItems.map((item, idx) => {
       const imps = db.imports.filter(i => i.item === item);
@@ -997,15 +996,11 @@
       const totExp = linkedExps.reduce((s, e) => s + (e.totQty || e.qty), 0);
       const expU = linkedExps.reduce((s, e) => s + (e.totVal ?? e.val), 0);
       const closeKg = impKg - usedKg;
-      const avgRate = impKg > 0 ? impU / impKg : 0;
-      const closeU = closeKg * avgRate;
+      const closeU = closeKg * (impKg > 0 ? impU / impKg : 0);
       const itemVaPct = impU > 0 ? ((expU - impU) / impU) * 100 : 0;
-
       const activeImps = imps.filter(i => (i.qty - (impUsed[i.id] || 0)) > 0.0001).sort((a, b) => a.date.localeCompare(b.date));
       const tenure = activeImps.length ? getBondTenure720(activeImps[0].date) : { text: '-', cls: 'badge' };
-
       tImp += impKg; tImpU += impU; tExp += expQty; tGross += gross; tExpU += expU; tWaste += waste; tTotExp += totExp; tClose += closeKg; tCloseU += closeU;
-
       return `<tr>
         <td>${idx + 1}</td><td><b>${item}</b></td><td class="num">0.00</td><td class="num">0.00</td>
         <td class="num">${impKg.toFixed(2)}</td><td class="num">${impU.toFixed(2)}</td>
@@ -1017,7 +1012,6 @@
         <td><span class="${tenure.cls}">${tenure.text}</span></td>
       </tr>`;
     }).join('');
-    const footVaPct = tImpU > 0 ? ((tExpU - tImpU) / tImpU) * 100 : 0;
     document.getElementById('bondSummaryFoot').innerHTML = `<tr>
       <td colspan="2">TOTAL</td><td class="num">${tOpen.toFixed(2)}</td><td class="num">${tOpenU.toFixed(2)}</td>
       <td class="num">${tImp.toFixed(2)}</td><td class="num">${tImpU.toFixed(2)}</td>
@@ -1025,21 +1019,14 @@
       <td class="num">${tExp.toFixed(2)}</td><td class="num">${tGross.toFixed(2)}</td>
       <td class="num">${tExpU.toFixed(2)}</td><td class="num">${tWaste.toFixed(2)}</td>
       <td class="num">${tTotExp.toFixed(2)}</td><td class="num">${tClose.toFixed(2)}</td>
-      <td class="num">${tCloseU.toFixed(2)}</td><td class="num">${footVaPct.toFixed(2)}%</td><td></td>
+      <td class="num">${tCloseU.toFixed(2)}</td><td class="num">${(tImpU > 0 ? ((tExpU - tImpU) / tImpU) * 100 : 0).toFixed(2)}%</td><td></td>
     </tr>`;
 
-    // B/E Balance
     document.getElementById('beBalanceBody').innerHTML = Object.values(beItemMap).map(r => {
       const t = getBondTenure720(r.date);
-      return `<tr>
-        <td><b>${fmtCombo(r.be, r.beDate)}</b></td><td>${fmtCombo(r.lc, r.lcDate)}</td><td>${r.bank || '-'}</td>
-        <td><span class="badge">${r.item}</span></td><td class="num">${r.imp.toFixed(3)}</td>
-        <td class="num">${r.used.toFixed(3)}</td><td class="num"><b>${(r.imp - r.used).toFixed(3)}</b></td>
-        <td><span class="${t.cls}">${t.text}</span></td>
-      </tr>`;
+      return `<tr><td><b>${fmtCombo(r.be, r.beDate)}</b></td><td>${fmtCombo(r.lc, r.lcDate)}</td><td>${r.bank || '-'}</td><td><span class="badge">${r.item}</span></td><td class="num">${r.imp.toFixed(3)}</td><td class="num">${r.used.toFixed(3)}</td><td class="num"><b>${(r.imp - r.used).toFixed(3)}</b></td><td><span class="${t.cls}">${t.text}</span></td></tr>`;
     }).join('');
 
-    // LC Summary
     const fLC = document.getElementById('lcFilterSelect').value; const fLcItem = document.getElementById('lcFilterItem').value;
     const lcImps = db.imports.filter(i => (!fLC || i.lc === fLC) && (!fLcItem || i.item === fLcItem));
     const byItem = {}; lcImps.forEach(i => { (byItem[i.item] = byItem[i.item] || []).push(i); });
@@ -1056,12 +1043,7 @@
         const bondBe = beItemMap[`${i.be}||${i.item}`];
         const bondBeBal = bondBe ? (bondBe.imp - bondBe.used) : bal;
         const t = getBondTenure720(i.date);
-        lcHtml += `<tr>
-          <td>${fmtCombo(i.lc, i.lcDate)}</td><td>${i.bank || '-'}</td><td>${i.item}</td>
-          <td><b>${fmtCombo(i.be, i.beDate)}</b></td><td>${i.date}</td>
-          <td class="num">${i.qty.toFixed(3)}</td><td class="num">${used.toFixed(3)}</td><td class="num"><b>${bal.toFixed(3)}</b></td>
-          <td><span class="${t.cls}">${t.text}</span></td><td class="num"><b>${bondBeBal.toFixed(3)}</b></td>
-        </tr>`;
+        lcHtml += `<tr><td>${fmtCombo(i.lc, i.lcDate)}</td><td>${i.bank || '-'}</td><td>${i.item}</td><td><b>${fmtCombo(i.be, i.beDate)}</b></td><td>${i.date}</td><td class="num">${i.qty.toFixed(3)}</td><td class="num">${used.toFixed(3)}</td><td class="num"><b>${bal.toFixed(3)}</b></td><td><span class="${t.cls}">${t.text}</span></td><td class="num"><b>${bondBeBal.toFixed(3)}</b></td></tr>`;
       });
     });
     document.getElementById('lcSummaryBody').innerHTML = lcHtml || `<tr><td colspan="10">No import records found.</td></tr>`;
@@ -1080,11 +1062,8 @@
       <div class="kpi"><div class="label">Export LCs</div><div class="val">${lcDelRows.length}</div></div>
       <div class="kpi"><div class="label">Physical Delivered</div><div class="val">${totExpKg.toFixed(2)} Kg</div></div>
     `;
-    document.getElementById('lcDeliveryBody').innerHTML = lcDelRows.map(r => `
-      <tr><td><b>${r.lc}</b></td><td>${[...r.items].join(', ')}</td><td class="num">${r.trucks}</td>
-      <td class="num"><b>${r.qty.toFixed(3)}</b></td><td class="num">${r.val.toFixed(2)}</td><td class="num">${r.fare.toFixed(2)}</td></tr>`).join('');
+    document.getElementById('lcDeliveryBody').innerHTML = lcDelRows.map(r => `<tr><td><b>${r.lc}</b></td><td>${[...r.items].join(', ')}</td><td class="num">${r.trucks}</td><td class="num"><b>${r.qty.toFixed(3)}</b></td><td class="num">${r.val.toFixed(2)}</td><td class="num">${r.fare.toFixed(2)}</td></tr>`).join('');
 
-    // Import Tables
     const fItem = document.getElementById('impFilterItem').value; const fSearch = (document.getElementById('impFilterSearch').value || '').toLowerCase();
     const fImps = db.imports.filter(x => (!fItem || x.item === fItem) && (!fSearch || x.be.toLowerCase().includes(fSearch) || x.lc.toLowerCase().includes(fSearch)));
     const fQty = fImps.reduce((s, x) => s + x.qty, 0); const fVal = fImps.reduce((s, x) => s + x.val, 0); const fTotVal = fImps.reduce((s, x) => s + (x.totVal ?? x.val), 0);
@@ -1092,34 +1071,15 @@
 
     document.getElementById('impBondBody').innerHTML = fImps.map((x, i) => {
       const t = getBondTenure720(x.date);
-      return `<tr>
-        <td>${i + 1}</td><td>${x.bondPage || '-'}</td><td>${x.date}</td><td>${fmtCombo(x.lc, x.lcDate)}</td><td>${x.bank || '-'}</td>
-        <td>${fmtCombo(x.inv, x.invDate)}</td><td><b>${fmtCombo(x.be, x.beDate)}</b></td><td>${fmtCombo(x.ip, x.ipDate)}</td><td>${x.item}</td>
-        <td class="num">${x.qty.toFixed(2)}</td><td class="num">${x.val.toFixed(2)}</td><td class="num">${(x.totVal ?? x.val).toFixed(2)}</td>
-        <td><span class="${t.cls}">${t.text}</span></td>
-        <td class="no-print"><button class="btn btn-warning" onclick="editImport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteImport('${x.id}')">Del</button></td>
-      </tr>`;
+      return `<tr><td>${i + 1}</td><td>${x.bondPage || '-'}</td><td>${x.date}</td><td>${fmtCombo(x.lc, x.lcDate)}</td><td>${x.bank || '-'}</td><td>${fmtCombo(x.inv, x.invDate)}</td><td><b>${fmtCombo(x.be, x.beDate)}</b></td><td>${fmtCombo(x.ip, x.ipDate)}</td><td>${x.item}</td><td class="num">${x.qty.toFixed(2)}</td><td class="num">${x.val.toFixed(2)}</td><td class="num">${(x.totVal ?? x.val).toFixed(2)}</td><td><span class="${t.cls}">${t.text}</span></td><td class="no-print"><button class="btn btn-warning" onclick="editImport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteImport('${x.id}')">Del</button></td></tr>`;
     }).join('');
     document.getElementById('impBondFoot').innerHTML = `<tr><td colspan="9">TOTAL</td><td class="num">${fQty.toFixed(2)}</td><td class="num">${fVal.toFixed(2)}</td><td class="num">${fTotVal.toFixed(2)}</td><td colspan="2"></td></tr>`;
 
-    document.getElementById('impStockBody').innerHTML = fImps.map((x, i) => `
-      <tr>
-        <td>${i + 1}</td><td>${x.date}</td><td>${fmtCombo(x.lc, x.lcDate)}</td><td><b>${fmtCombo(x.be, x.beDate)}</b></td><td>${x.item}</td>
-        <td>${x.size}</td><td class="num">${x.gsm || ''}</td><td class="num">${x.sheets || ''}</td>
-        <td class="num">${x.pkt}</td><td class="num">${x.roll}</td><td class="num">${x.qty.toFixed(3)}</td>
-        <td class="no-print"><button class="btn btn-warning" onclick="editImport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteImport('${x.id}')">Del</button></td>
-      </tr>`).join('');
+    document.getElementById('impStockBody').innerHTML = fImps.map((x, i) => `<tr><td>${i + 1}</td><td>${x.date}</td><td>${fmtCombo(x.lc, x.lcDate)}</td><td><b>${fmtCombo(x.be, x.beDate)}</b></td><td>${x.item}</td><td>${x.size}</td><td class="num">${x.gsm || ''}</td><td class="num">${x.sheets || ''}</td><td class="num">${x.pkt}</td><td class="num">${x.roll}</td><td class="num">${x.qty.toFixed(3)}</td><td class="no-print"><button class="btn btn-warning" onclick="editImport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteImport('${x.id}')">Del</button></td></tr>`).join('');
     document.getElementById('impStockFoot').innerHTML = `<tr><td colspan="8">TOTAL</td><td class="num">${fPkt.toFixed(2)}</td><td class="num">${fRoll.toFixed(2)}</td><td class="num">${fQty.toFixed(3)}</td><td class="no-print"></td></tr>`;
 
-    // Production
-    document.getElementById('prodBody').innerHTML = db.productions.map(p => `
-      <tr>
-        <td>${p.date}</td><td>${p.size} (${p.sheets} sh)</td><td class="num">${p.pkts}</td><td class="num"><b>${p.totalWt.toFixed(3)}</b></td>
-        <td>${p.siBE} / ${p.siKg.toFixed(3)} Kg</td><td>${p.caBE} / ${p.caKg.toFixed(3)} Kg</td><td>${p.glBE} / ${p.glKg.toFixed(3)} Kg</td>
-        <td class="no-print"><button class="btn btn-danger" onclick="deleteProduction('${p.id}')">Del</button></td>
-      </tr>`).join('');
+    document.getElementById('prodBody').innerHTML = db.productions.map(p => `<tr><td>${p.date}</td><td>${p.size} (${p.sheets} sh)</td><td class="num">${p.pkts}</td><td class="num"><b>${p.totalWt.toFixed(3)}</b></td><td>${p.siBE} / ${p.siKg.toFixed(3)} Kg</td><td>${p.caBE} / ${p.caKg.toFixed(3)} Kg</td><td>${p.glBE} / ${p.glKg.toFixed(3)} Kg</td><td class="no-print"><button class="btn btn-danger" onclick="deleteProduction('${p.id}')">Del</button></td></tr>`).join('');
 
-    // Export
     const eQty = db.exports.reduce((s, x) => s + x.qty, 0);
     const eGross = db.exports.reduce((s, x) => s + (x.gross || 0), 0);
     const eWaste = db.exports.reduce((s, x) => s + (x.wastage || 0), 0);
@@ -1134,29 +1094,17 @@
         <td>${fmtCombo(x.permit, x.permitDate)}</td><td><b>${fmtCombo(x.be, x.beDate)}</b></td><td>${x.item}</td>
         <td class="num">${x.qty.toFixed(2)}</td><td class="num">${(x.gross || 0).toFixed(2)}</td><td class="num">${(x.wastage || 0).toFixed(2)}</td>
         <td class="num"><b>${(x.totQty || x.qty).toFixed(2)}</b></td><td class="num">${x.val.toFixed(2)}</td>
-        <td class="num"><b>${(x.totVal ?? x.val).toFixed(2)}</b></td><td>${fmtCombo(x.expNo, x.expNoDate)}</td><td>${x.linkLabel || '-'}</td>
+        <td class="num"><b>${(x.totVal ?? x.val).toFixed(2)}</b></td><td>${fmtCombo(x.expNo, x.expNoDate)}</td><td>${x.bank || '-'}</td><td>${x.linkLabel || '-'}</td>
         <td class="no-print"><button class="btn btn-warning" onclick="editExport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteExport('${x.id}')">Del</button></td>
       </tr>`).join('');
-    document.getElementById('expBondFoot').innerHTML = `<tr>
-      <td colspan="7">TOTAL</td><td class="num">${eQty.toFixed(2)}</td><td class="num">${eGross.toFixed(2)}</td>
-      <td class="num">${eWaste.toFixed(2)}</td><td class="num">${eTotQty.toFixed(2)}</td><td class="num">${eVal.toFixed(2)}</td>
-      <td class="num">${eTotVal.toFixed(2)}</td><td colspan="3"></td>
-    </tr>`;
+    document.getElementById('expBondFoot').innerHTML = `<tr><td colspan="7">TOTAL</td><td class="num">${eQty.toFixed(2)}</td><td class="num">${eGross.toFixed(2)}</td><td class="num">${eWaste.toFixed(2)}</td><td class="num">${eTotQty.toFixed(2)}</td><td class="num">${eVal.toFixed(2)}</td><td class="num">${eTotVal.toFixed(2)}</td><td colspan="4"></td></tr>`;
 
     document.getElementById('expLogBody').innerHTML = db.exports.map(x => `
-      <tr>
-        <td>${x.date}</td><td>${x.truck}</td><td>${x.item}</td><td>${x.linkLabel || '-'}</td>
-        <td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.fare.toFixed(2)}</td>
-        <td class="no-print"><button class="btn btn-warning" onclick="editExport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteExport('${x.id}')">Del</button></td>
-      </tr>`).join('');
-    document.getElementById('expLogFoot').innerHTML = `<tr><td colspan="4">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eFare.toFixed(2)}</td><td class="no-print"></td></tr>`;
+      <tr><td>${x.date}</td><td>${x.truck}</td><td>${x.item}</td><td>${fmtCombo(x.expNo, x.expNoDate)}</td><td>${x.bank || '-'}</td><td>${x.linkLabel || '-'}</td><td class="num">${x.qty.toFixed(3)}</td><td class="num">${x.fare.toFixed(2)}</td><td class="no-print"><button class="btn btn-warning" onclick="editExport('${x.id}')">Edit</button> <button class="btn btn-danger" onclick="deleteExport('${x.id}')">Del</button></td></tr>`).join('');
+    document.getElementById('expLogFoot').innerHTML = `<tr><td colspan="6">TOTAL</td><td class="num">${eQty.toFixed(3)}</td><td class="num">${eFare.toFixed(2)}</td><td class="no-print"></td></tr>`;
 
     const selfPkts = db.productions.reduce((s, x) => s + x.pkts, 0); const selfKg = db.productions.reduce((s, x) => s + x.totalWt, 0);
-    document.getElementById('selfKpi').innerHTML = `
-      <div class="kpi"><div class="label">Self Produced</div><div class="val">${selfKg.toFixed(3)} Kg</div><div class="sub">${selfPkts.toFixed(1)} Packets</div></div>
-      <div class="kpi"><div class="label">Production Batches</div><div class="val">${db.productions.length}</div></div>
-    `;
-
+    document.getElementById('selfKpi').innerHTML = `<div class="kpi"><div class="label">Self Produced</div><div class="val">${selfKg.toFixed(3)} Kg</div><div class="sub">${selfPkts.toFixed(1)} Packets</div></div><div class="kpi"><div class="label">Production Batches</div><div class="val">${db.productions.length}</div></div>`;
     renderReports();
   }
 
@@ -1164,7 +1112,6 @@
     const yr = parseInt(document.getElementById('repFY').value); if (!yr) return;
     document.getElementById('repFrom').value = `${yr - 1}-07-01`; document.getElementById('repTo').value = `${yr}-06-30`; renderReports();
   }
-
   function renderReports() {
     const from = document.getElementById('repFrom').value || '0000-01-01'; const to = document.getElementById('repTo').value || '9999-12-31';
     document.getElementById('repTitle').textContent = `Import Item-Wise Stock Summary (${from} to ${to})`;
@@ -1183,24 +1130,14 @@
       return `<tr><td><b>${item}</b></td><td class="num">${open.toFixed(3)}</td><td class="num">${pImp.toFixed(3)}</td><td class="num">${pUsed.toFixed(3)}</td><td class="num"><b>${(open + pImp - pUsed).toFixed(3)}</b></td></tr>`;
     }).join('');
   }
-
-  function exportTableToExcel(tableId, filename) {
-    const wb = XLSX.utils.table_to_book(document.getElementById(tableId), { sheet: 'Sheet1' });
-    XLSX.writeFile(wb, `${filename}_${today}.xlsx`);
-  }
-
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `asm_packall_stock_backup_${today}.json`; a.click();
-  }
-
+  function exportTableToExcel(tableId, filename) { const wb = XLSX.utils.table_to_book(document.getElementById(tableId), { sheet: 'Sheet1' }); XLSX.writeFile(wb, `${filename}_${today}.xlsx`); }
+  function exportBackup() { const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `asm_packall_stock_backup_${today}.json`; a.click(); }
   function importBackup(e) {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => { try { db = JSON.parse(ev.target.result); persist(); alert('Backup restored!'); } catch { alert('Invalid JSON file.'); } };
     reader.readAsText(file);
   }
-
   renderAll();
 </script>
 </body>
