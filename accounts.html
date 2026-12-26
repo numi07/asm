@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ASM Packall Export Industry Ltd. — Daily Receipt & Payment Sheet</title>
 
-  <!-- PWA Manifest & App Config (Installs directly to /accounts) -->
+  <!-- PWA Manifest & App Config (Installs to /accounts) -->
   <link rel="manifest" href='data:application/manifest+json,{"name":"ASM Packall Ledger","short_name":"ASM Ledger","start_url":"https://asmpackall.vercel.app/accounts","scope":"https://asmpackall.vercel.app/accounts","display":"standalone","background_color":"%23ffffff","theme_color":"%230f172a"}' />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ASM Ledger" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-  <!-- PDF.js for rendering PDF documents to Canvas for Circle/Box Marking -->
+  <!-- PDF.js for rendering PDF documents to Canvas for Circle/Box Marking [1] -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (window.pdfjsLib) {
@@ -20,8 +20,8 @@
     }
   </script>
 
-  <!-- SheetJS (XLSX) for Generating Professional Excel Workbooks -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Styled Excel Library (Full Borders, Colors, Alignment & Fonts) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
   <style>
     :root {
@@ -37,72 +37,18 @@
       --warn: #b45309;
       --err: #b91c1c;
     }
-
-    * { 
-      box-sizing: border-box; 
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: "Segoe UI", Arial, sans-serif;
-      font-size: 13px;
-    }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; }
 
     /* Top App Bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--accent);
-      color: #fff;
-      padding: 8px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-    }
-    .badge {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.16);
-    }
+    .topbar { position: sticky; top: 0; z-index: 40; background: var(--accent); color: #fff; padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .topbar-left { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.16); }
     .badge.officer { background: #166534; }
-    .badge.cloud-sync { 
-      background: #0284c7; 
-      cursor: pointer; 
-      user-select: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
+    .badge.cloud-sync { background: #0284c7; cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 4px; }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     button, select, input { font: inherit; }
-    .btn {
-      padding: 5px 10px;
-      border-radius: 4px;
-      border: 1px solid #94a3b8;
-      background: #fff;
-      color: var(--ink);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    .btn { padding: 5px 10px; border-radius: 4px; border: 1px solid #94a3b8; background: #fff; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; }
     .btn:hover { background: #e2e8f0; }
     .btn.dark { background: #1e293b; color: #fff; border-color: #475569; }
     .btn.blue { background: var(--brand); color: #fff; border-color: var(--brand); }
@@ -110,525 +56,108 @@
     .btn.red { background: var(--err); color: #fff; border-color: var(--err); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Officer-only hidden elements */
-    .officer-btn {
-      display: none;
-    }
+    /* Officer/Admin Only Elements */
+    .officer-btn { display: none; }
 
     /* Sub Navigation */
-    .subbar {
-      background: #fff;
-      border-bottom: 1px solid var(--soft);
-      padding: 7px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .subbar-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .subbar { background: #fff; border-bottom: 1px solid var(--soft); padding: 7px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .subbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .subbar label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .subbar select {
-      padding: 3px 7px;
-      border: 1px solid #64748b;
-      border-radius: 4px;
-      background: #fff;
-      color: var(--ink);
-    }
+    .subbar select { padding: 3px 7px; border: 1px solid #64748b; border-radius: 4px; background: #fff; color: var(--ink); }
 
     /* Horizontal sheet switcher */
-    .sheet-tabs {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 6px 14px;
-      background: #e2e8f0;
-      border-bottom: 1px solid #cbd5e1;
-    }
-    .sheet-pill {
-      flex: 0 0 auto;
-      padding: 4px 10px;
-      border-radius: 4px;
-      border: 1px solid #64748b;
-      background: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .sheet-pill.active {
-      background: var(--brand);
-      color: #fff;
-      border-color: var(--brand);
-    }
+    .sheet-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 6px 14px; background: #e2e8f0; border-bottom: 1px solid #cbd5e1; }
+    .sheet-pill { flex: 0 0 auto; padding: 4px 10px; border-radius: 4px; border: 1px solid #64748b; background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .sheet-pill.active { background: var(--brand); color: #fff; border-color: var(--brand); }
 
-    .toast {
-      max-width: 210mm;
-      margin: 8px auto 0;
-      padding: 7px 12px;
-      border-radius: 4px;
-      font-size: 12px;
-      display: none;
-    }
+    .toast { max-width: 210mm; margin: 8px auto 0; padding: 7px 12px; border-radius: 4px; font-size: 12px; display: none; }
     .toast.show { display: block; }
     .toast.ok { background: #dcfce7; border: 1px solid #16a34a; color: #14532d; }
     .toast.warn { background: #fef3c7; border: 1px solid #d97706; color: #78350f; }
     .toast.err { background: #fee2e2; border: 1px solid #dc2626; color: #7f1d1d; }
 
     /* A4 Sheet Display */
-    .wrap {
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-    }
-    .scroll-jump {
-      width: 100%;
-      max-width: 210mm;
-      background: #fff;
-      border: 1px solid var(--soft);
-      border-radius: 4px;
-      padding: 6px 10px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      align-items: center;
-      font-size: 12px;
-    }
-    .jump-chip {
-      padding: 2px 7px;
-      border: 1px solid #64748b;
-      border-radius: 3px;
-      background: #f8fafc;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .sheet {
-      width: 100%;
-      max-width: 210mm;
-      min-height: 282mm;
-      background: var(--paper);
-      border: 1px solid #94a3b8;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
-      padding: 8mm 10mm;
-      color: #000;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .sheet-top {
-      text-align: center;
-      margin-bottom: 4px;
-    }
-    .sheet-company {
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      text-decoration: underline;
-    }
-    .sheet-factory {
-      font-size: 11px;
-      color: #334155;
-      margin-top: 2px;
-      font-weight: 500;
-    }
-    .sheet-subtitle {
-      font-size: 12px;
-      font-weight: 600;
-      text-decoration: underline;
-      margin-top: 3px;
-    }
-    .sheet-subtitle.highlight {
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.2px;
-      text-decoration: underline;
-      margin-top: 4px;
-    }
-    .sheet-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 700;
-      margin: 5px 0 3px;
-    }
-    .click-edit {
-      border-bottom: 1px dashed #475569;
-      cursor: pointer;
-      padding: 0 3px;
-    }
+    .wrap { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .scroll-jump { width: 100%; max-width: 210mm; background: #fff; border: 1px solid var(--soft); border-radius: 4px; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 12px; }
+    .jump-chip { padding: 2px 7px; border: 1px solid #64748b; border-radius: 3px; background: #f8fafc; cursor: pointer; font-weight: 600; }
+    .sheet { width: 100%; max-width: 210mm; min-height: 282mm; background: var(--paper); border: 1px solid #94a3b8; box-shadow: 0 4px 18px rgba(0,0,0,0.08); padding: 8mm 10mm; color: #000; display: flex; flex-direction: column; justify-content: space-between; }
+    .sheet-top { text-align: center; margin-bottom: 4px; }
+    .sheet-company { font-size: 19px; font-weight: 800; letter-spacing: 0.3px; text-decoration: underline; }
+    .sheet-factory { font-size: 11px; color: #334155; margin-top: 2px; font-weight: 500; }
+    .sheet-subtitle { font-size: 12px; font-weight: 600; text-decoration: underline; margin-top: 3px; }
+    .sheet-subtitle.highlight { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; text-decoration: underline; margin-top: 4px; }
+    .sheet-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin: 5px 0 3px; }
+    .click-edit { border-bottom: 1px dashed #475569; cursor: pointer; padding: 0 3px; }
 
-    table.ledger {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      font-size: 11px;
-    }
-    table.ledger tr {
-      height: 22px;
-    }
-    table.ledger th,
-    table.ledger td {
-      border: 1px solid var(--border);
-      padding: 2px 5px;
-      vertical-align: middle;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      height: 22px;
-    }
-    table.ledger th {
-      background: #f1f5f9;
-      text-align: center;
-      font-weight: 700;
-    }
-    .num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .sec-row td {
-      font-weight: 700;
-      background: #f8fafc;
-    }
-    .head-link {
-      cursor: pointer;
-    }
-    .head-link:hover {
-      background: #eff6ff;
-    }
+    table.ledger { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+    table.ledger tr { height: 22px; }
+    table.ledger th, table.ledger td { border: 1px solid var(--border); padding: 2px 5px; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; height: 22px; }
+    table.ledger th { background: #f1f5f9; text-align: center; font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sec-row td { font-weight: 700; background: #f8fafc; }
+    .head-link { cursor: pointer; }
+    .head-link:hover { background: #eff6ff; }
+    .eye-btn { display: inline-block; cursor: pointer; margin-left: 5px; font-size: 12px; vertical-align: middle; padding: 0 2px; border-radius: 3px; background: #e2e8f0; }
+    .eye-btn:hover { background: #cbd5e1; transform: scale(1.15); }
+    .sum-row td { font-weight: 700; background: #f8fafc; }
 
-    /* Eye Icon next to amount */
-    .eye-btn {
-      display: inline-block;
-      cursor: pointer;
-      margin-left: 5px;
-      font-size: 12px;
-      vertical-align: middle;
-      padding: 0 2px;
-      border-radius: 3px;
-      background: #e2e8f0;
-      transition: all 0.15s;
-    }
-    .eye-btn:hover {
-      background: #cbd5e1;
-      transform: scale(1.15);
-    }
-
-    .sum-row td {
-      font-weight: 700;
-      background: #f8fafc;
-    }
-
-    /* Distinct Cash In Hand & Balance Highlight */
-    .cash-row td {
-      font-weight: 800 !important;
-      background: #d1fae5 !important;
-      color: #065f46 !important;
-      border-top: 1.5px solid #059669 !important;
-      border-bottom: 1.5px solid #059669 !important;
-    }
-    .cash-row td.num {
-      background: #a7f3d0 !important;
-      color: #064e3b !important;
-      font-size: 12px !important;
-      letter-spacing: 0.2px;
-    }
-    .cash-row .bal-badge {
-      display: inline-block;
-      margin-left: 6px;
-      padding: 1px 5px;
-      border-radius: 3px;
-      background: #059669;
-      color: #fff;
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      vertical-align: middle;
-    }
-    .cash-row.neg td {
-      background: #fee2e2 !important;
-      color: #991b1b !important;
-      border-top: 1.5px solid #dc2626 !important;
-      border-bottom: 1.5px solid #dc2626 !important;
-    }
-    .cash-row.neg td.num {
-      background: #fecaca !important;
-      color: #7f1d1d !important;
-    }
-    .cash-row.neg .bal-badge {
-      background: #dc2626;
-    }
-
-    .final-row td {
-      font-weight: 700;
-      border-top: 2px solid #000;
-      border-bottom: 3px double #000;
-      background: #eef2ff;
-    }
+    /* Cash In Hand & Balance Highlight */
+    .cash-row td { font-weight: 800 !important; background: #d1fae5 !important; color: #065f46 !important; border-top: 1.5px solid #059669 !important; border-bottom: 1.5px solid #059669 !important; }
+    .cash-row td.num { background: #a7f3d0 !important; color: #064e3b !important; font-size: 12px !important; }
+    .cash-row .bal-badge { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: #059669; color: #fff; font-size: 9px; font-weight: 700; }
+    .cash-row.neg td { background: #fee2e2 !important; color: #991b1b !important; border-top: 1.5px solid #dc2626 !important; border-bottom: 1.5px solid #dc2626 !important; }
+    .cash-row.neg td.num { background: #fecaca !important; color: #7f1d1d !important; }
+    .cash-row.neg .bal-badge { background: #dc2626; }
+    .final-row td { font-weight: 700; border-top: 2px solid #000; border-bottom: 3px double #000; background: #eef2ff; }
 
     /* Signatures Footer */
-    .signatures {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-      gap: 16px;
-      margin-top: 22px;
-      margin-bottom: 3px;
-      text-align: center;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .sig-box {
-      border-top: 1px solid #000;
-      padding-top: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .signatures { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 16px; margin-top: 22px; margin-bottom: 3px; text-align: center; font-size: 11px; font-weight: 700; }
+    .sig-box { border-top: 1px solid #000; padding-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Modals Base */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      background: rgba(15,23,42,0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 60;
-      padding: 12px;
-    }
+    /* Modals */
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; z-index: 60; padding: 12px; }
     .modal-bg.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 700px;
-      max-height: 88vh;
-      background: #fff;
-      border-radius: 6px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .modal-hd {
-      background: var(--accent);
-      color: #fff;
-      padding: 10px 14px;
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .modal-bd {
-      padding: 14px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .modal-ft {
-      padding: 10px 14px;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      background: #f8fafc;
-    }
-    .v-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
-      padding: 9px;
-      background: #f8fafc;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 8px;
-      align-items: end;
-    }
+    .modal { width: 100%; max-width: 700px; max-height: 88vh; background: #fff; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+    .modal-hd { background: var(--accent); color: #fff; padding: 10px 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .modal-bd { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .modal-ft { padding: 10px 14px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; background: #f8fafc; }
+    .v-card { border: 1px solid #cbd5e1; border-radius: 5px; padding: 9px; background: #f8fafc; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: end; }
     .f-group { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
-    .f-group input, .f-group select {
-      padding: 5px 7px;
-      border: 1px solid #94a3b8;
-      border-radius: 4px;
-    }
+    .f-group input, .f-group select { padding: 5px 7px; border: 1px solid #94a3b8; border-radius: 4px; }
 
     /* Annotation Modal: High Z-Index */
-    #annotateModal {
-      z-index: 120 !important;
-      background: rgba(15,23,42,0.75) !important;
-    }
-
-    .color-dot {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      cursor: pointer;
-      display: inline-block;
-      transition: transform 0.1s;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-    }
-    .color-dot.active {
-      outline: 2px solid #0f172a;
-      transform: scale(1.18);
-    }
-
-    .shape-btn {
-      padding: 3px 8px;
-      border: 1px solid #94a3b8;
-      background: #fff;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .shape-btn.active {
-      background: #1e3a8a;
-      color: #fff;
-      border-color: #1e3a8a;
-    }
+    #annotateModal { z-index: 120 !important; background: rgba(15,23,42,0.75) !important; }
+    .color-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; display: inline-block; transition: transform 0.1s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    .color-dot.active { outline: 2px solid #0f172a; transform: scale(1.18); }
+    .shape-btn { padding: 3px 8px; border: 1px solid #94a3b8; background: #fff; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .shape-btn.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
 
     /* Lightbox Viewer */
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.88);
-      display: none;
-      flex-direction: column;
-      z-index: 80;
-      color: #fff;
-    }
+    .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; flex-direction: column; z-index: 80; color: #fff; }
     .lightbox.open { display: flex; }
-    .lightbox-bar {
-      padding: 10px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(0,0,0,0.65);
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .lightbox-body {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 16px;
-      gap: 20px;
-    }
-    .lb-card {
-      background: #1e293b;
-      padding: 10px;
-      border-radius: 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      max-width: 95%;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    }
-    .lb-card img {
-      max-width: 100%;
-      max-height: 80vh;
-      border-radius: 4px;
-      background: #fff;
-      transition: transform 0.15s;
-    }
-    .lb-card iframe {
-      width: 90vw;
-      height: 80vh;
-      border: 0;
-      background: #fff;
-      border-radius: 4px;
-    }
-    .lb-card-bar {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      font-weight: 600;
-      color: #e2e8f0;
-    }
+    .lightbox-bar { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.65); flex-wrap: wrap; gap: 8px; }
+    .lightbox-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 20px; }
+    .lb-card { background: #1e293b; padding: 10px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 95%; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+    .lb-card img { max-width: 100%; max-height: 80vh; border-radius: 4px; background: #fff; }
+    .lb-card iframe { width: 90vw; height: 80vh; border: 0; background: #fff; border-radius: 4px; }
+    .lb-card-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: #e2e8f0; }
 
-    /* Perfect A4 Print Constraints */
-    @page { 
-      size: A4 portrait; 
-      margin: 0 !important; 
-    }
+    /* Perfect A4 Print Constraints — ZERO browser header & footer (No Website URL/Title on print) */
+    @page { size: A4 portrait; margin: 0 !important; }
     @media print {
-      html, body { 
-        background: #fff !important; 
-        color: #000 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 210mm !important;
-        height: 297mm !important;
-      }
-      .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox, .no-print, .eye-btn {
-        display: none !important;
-      }
-      .wrap { 
-        padding: 0 !important; 
-        margin: 0 !important; 
-        gap: 0 !important; 
-        display: block !important;
-      }
-      .sheet {
-        box-shadow: none !important;
-        border: 1px solid #222 !important;
-        box-sizing: border-box !important;
-        width: 210mm !important;
-        height: 297mm !important;
-        max-height: 297mm !important;
-        min-height: 297mm !important;
-        padding: 8mm 10mm !important;
-        margin: 0 !important;
-        page-break-after: always !important;
-        break-after: page !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: space-between !important;
-        overflow: hidden !important;
-      }
-      .sheet:last-child { 
-        page-break-after: auto !important; 
-        break-after: auto !important; 
-      }
-      table.ledger {
-        font-size: 10px !important;
-        width: 100% !important;
-      }
-      table.ledger tr {
-        height: 18px !important;
-      }
-      table.ledger th, table.ledger td {
-        height: 18px !important;
-        padding: 1px 4px !important;
-        line-height: 1.2 !important;
-      }
-      .sheet-top {
-        margin-bottom: 2px !important;
-      }
-      .sheet-company {
-        font-size: 17px !important;
-      }
-      .sheet-meta {
-        margin: 3px 0 2px !important;
-        font-size: 11px !important;
-      }
-      .signatures {
-        margin-top: 14px !important;
-        margin-bottom: 2px !important;
-        font-size: 10px !important;
-      }
-      .sig-box {
-        padding-top: 2px !important;
-      }
+      html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; width: 210mm !important; height: 297mm !important; }
+      .topbar, .subbar, .sheet-tabs, .toast, .scroll-jump, .modal-bg, .lightbox, .no-print, .eye-btn { display: none !important; }
+      .wrap { padding: 0 !important; margin: 0 !important; gap: 0 !important; display: block !important; }
+      .sheet { box-shadow: none !important; border: 1px solid #222 !important; box-sizing: border-box !important; width: 210mm !important; height: 297mm !important; max-height: 297mm !important; min-height: 297mm !important; padding: 8mm 10mm !important; margin: 0 !important; page-break-after: always !important; break-after: page !important; page-break-inside: avoid !important; break-inside: avoid !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; overflow: hidden !important; }
+      .sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
+      table.ledger { font-size: 10px !important; width: 100% !important; }
+      table.ledger tr { height: 18px !important; }
+      table.ledger th, table.ledger td { height: 18px !important; padding: 1px 4px !important; line-height: 1.2 !important; }
+      .sheet-top { margin-bottom: 2px !important; }
+      .sheet-company { font-size: 17px !important; }
+      .sheet-meta { margin: 3px 0 2px !important; font-size: 11px !important; }
+      .signatures { margin-top: 14px !important; margin-bottom: 2px !important; font-size: 10px !important; }
+      .sig-box { padding-top: 2px !important; }
     }
   </style>
 </head>
@@ -644,9 +173,11 @@
       <button id="newSheetBtn" class="btn green officer-btn" onclick="addSheet()">+ New Sheet</button>
       <button class="btn blue" onclick="printDoc('current')">Print / PDF (Current)</button>
       <button class="btn" onclick="printDoc('all')">Print / PDF (All Sheets)</button>
-      <!-- EXCEL EXPORT BUTTONS (Month & All Months/Year) -->
-      <button class="btn green" onclick="exportExcelMonth()" title="চলতি মাসের এক্সেল ডাউনলোড (Download Selected Month Excel)">📊 Excel (This Month)</button>
-      <button class="btn" style="background:#047857; color:#fff;" onclick="exportExcelYear()" title="পুরো বছরের সব মাসের এক্সেল ডাউনলোড (Download All Months Excel)">📊 Excel (All Months)</button>
+      
+      <!-- Excel Buttons: Strictly for Logged-In Officer/Admin -->
+      <button id="excelMonthBtn" class="btn green officer-btn" onclick="exportExcelMonth()" title="চলতি মাসের এক্সেল ডাউনলোড">📊 Excel (This Month)</button>
+      <button id="excelYearBtn" class="btn officer-btn" style="background:#047857; color:#fff;" onclick="exportExcelYear()" title="পুরো বছরের সব মাসের এক্সেল ডাউনলোড">📊 Excel (All Months)</button>
+
       <button id="headsBtn" class="btn dark officer-btn" onclick="openHeads()">Heads</button>
       <button id="settingsBtn" class="btn dark officer-btn" onclick="openSettings()">Settings / D1</button>
     </div>
@@ -659,7 +190,6 @@
       <label>Date <select id="dateSel" onchange="pickSheet(this.value)"></select></label>
       <label>Sheet <select id="sheetSel" onchange="pickSheet(this.value)"></select></label>
       
-      <!-- Officer Sheet Controls -->
       <button id="editDateBtn" class="btn officer-btn" onclick="editDate(curSheetId)" title="Edit Date of Current Sheet">📅 Edit Date</button>
       <button id="deleteSheetBtn" class="btn red officer-btn" onclick="deleteCurrentSheet()" title="Delete Current Sheet Permanently">🗑️ Delete Sheet</button>
       <button id="closeYearBtn" class="btn officer-btn" onclick="closeYear()">Close Year</button>
@@ -1399,13 +929,11 @@
       render();
     }
 
-    /* Print / PDF with Suppressed URL / Title Header */
     function printDoc(type) {
       if (view === "loans") {
         toast("লোন খাতা প্রিন্ট করা যাবে না, এটি শুধুমাত্র অফিসিয়াল ইন্টার্নাল রেকর্ড।", "warn");
         return;
       }
-
       const origTitle = document.title;
       document.title = "";
 
@@ -1463,7 +991,6 @@
       render();
     }
 
-    /* Edit Sheet Date: Instantly updates view without requiring page refresh */
     function editDate(id) {
       if (!needOfficer()) return;
       const s = db.sheets.find(x => x.id === id);
@@ -1785,13 +1312,7 @@
       if (!name) return toast("ব্যক্তির নাম আবশ্যক!", "warn");
 
       db.officerLoans = db.officerLoans || [];
-      const newPerson = {
-        id: "p_" + Date.now(),
-        name,
-        phone,
-        note,
-        records: []
-      };
+      const newPerson = { id: "p_" + Date.now(), name, phone, note, records: [] };
       db.officerLoans.push(newPerson);
       saveDb(`"${name}" লোন তালিকায় যুক্ত করা হয়েছে।`);
       closeModals();
@@ -1838,13 +1359,7 @@
       if (!iso) return toast("তারিখ ফরম্যাট সঠিক নয় (DD.MM.YYYY)! ", "err");
 
       p.records = p.records || [];
-      p.records.push({
-        id: "tx_" + Date.now(),
-        date: iso,
-        type,
-        amount,
-        note
-      });
+      p.records.push({ id: "tx_" + Date.now(), date: iso, type, amount, note });
 
       saveDb(`লেনদেন সংরক্ষিত হয়েছে (${p.name})`);
       closeModals();
@@ -1937,10 +1452,7 @@
       render();
     }
 
-    /* =========================================================================
-       PHOTO & PDF ANNOTATION / CIRCLING / BOXING SYSTEM
-       ========================================================================= */
-
+    /* Annotation System */
     function base64ToUint8Array(base64) {
       const raw = atob(base64);
       const uint8Array = new Uint8Array(raw.length);
@@ -2239,8 +1751,91 @@
     }
 
     /* =========================================================================
-       EXCEL EXPORT SYSTEM (Month-by-Month & Full Year Together)
+       EXCEL EXPORT SYSTEM (Fully Bordered, Styled & Officer Only)
        ========================================================================= */
+
+    function applyExcelStyles(ws) {
+      if (!ws || !ws['!ref']) return;
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const borderThin = {
+        top: { style: "thin", color: { rgb: "000000" } },
+        bottom: { style: "thin", color: { rgb: "000000" } },
+        left: { style: "thin", color: { rgb: "000000" } },
+        right: { style: "thin", color: { rgb: "000000" } }
+      };
+
+      for (let R = range.s.r; R <= range.e.r; ++R) {
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+          const cellRef = XLSX.utils.encode_cell({ r: R, c: C });
+          if (!ws[cellRef]) continue;
+          const cell = ws[cellRef];
+          const valStr = String(cell.v || '').trim();
+          
+          cell.s = cell.s || {};
+          cell.s.font = cell.s.font || { name: "Segoe UI", sz: 10 };
+          
+          // Header / Company Name
+          if (R === 0) {
+            cell.s.font = { name: "Segoe UI", sz: 14, bold: true, underline: true, color: { rgb: "1E3A8A" } };
+            cell.s.alignment = { horizontal: "center", vertical: "center" };
+            continue;
+          }
+          if (R === 1 || R === 2) {
+            cell.s.font = { name: "Segoe UI", sz: 10, bold: true };
+            cell.s.alignment = { horizontal: "center", vertical: "center" };
+            continue;
+          }
+          
+          // Table Headers
+          if (valStr === "Received" || valStr === "Amount (Taka)" || valStr === "Payment Head" || valStr === "Vr. No." || valStr === "Month" || valStr === "Opening Balance" || valStr === "Total Available" || valStr === "Total Costs" || valStr === "Closing Cash") {
+            cell.s.font = { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "0F172A" } };
+            cell.s.fill = { fgColor: { rgb: "E2E8F0" } };
+            cell.s.alignment = { horizontal: "center", vertical: "center" };
+            cell.s.border = borderThin;
+            continue;
+          }
+
+          // Section Titles e.g. [ MEPZ Costs:- ]
+          if (valStr.startsWith("[") && valStr.endsWith("]")) {
+            cell.s.font = { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "1E3A8A" } };
+            cell.s.fill = { fgColor: { rgb: "F1F5F9" } };
+            cell.s.border = borderThin;
+            continue;
+          }
+
+          // Summary Rows
+          if (valStr.includes("TOTAL COSTS") || valStr.includes("CASH IN HAND") || valStr.includes("TOTAL RECEIVED") || valStr.includes("TOTAL FOR YEAR") || valStr.includes("NET ANNUAL")) {
+            cell.s.font = { name: "Segoe UI", sz: 10, bold: true };
+            cell.s.fill = valStr.includes("CASH IN HAND") ? { fgColor: { rgb: "D1FAE5" } } : { fgColor: { rgb: "F1F5F9" } };
+            cell.s.border = borderThin;
+            continue;
+          }
+
+          // Signatures row
+          if (valStr === "Manager" || valStr === "Managing Director" || valStr === "Chairman" || valStr === "Accounts Officer") {
+            cell.s.font = { name: "Segoe UI", sz: 10, bold: true };
+            cell.s.alignment = { horizontal: "center", vertical: "center" };
+            cell.s.border = { top: { style: "medium", color: { rgb: "000000" } } };
+            continue;
+          }
+
+          // Separator line
+          if (valStr.startsWith("---") || valStr.startsWith("===")) {
+            cell.s.alignment = { horizontal: "center" };
+            continue;
+          }
+
+          // Standard Cells
+          cell.s.border = borderThin;
+          if (typeof cell.v === "number") {
+            cell.z = "#,##0.00";
+            cell.s.alignment = { horizontal: "right", vertical: "center" };
+          } else {
+            cell.s.alignment = { vertical: "center", horizontal: (C === 0 || C === 2) ? "left" : "center" };
+          }
+        }
+      }
+    }
 
     function buildSheetAOA(s) {
       const t = totals(s);
@@ -2388,8 +1983,9 @@
       return rows;
     }
 
-    /* 1. Export Current Month Excel (Monthly Top Sheet + Daily Sheets) */
+    /* 1. Export Current Month Excel (Officer/Admin Only) */
     function exportExcelMonth() {
+      if (!needOfficer()) return;
       if (typeof XLSX === "undefined") {
         return toast("এক্সেল লাইব্রেরি লোড হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।", "warn");
       }
@@ -2407,15 +2003,17 @@
       const summaryAOA = buildMonthSummaryAOA(y, m, list);
       const wsSummary = XLSX.utils.aoa_to_sheet(summaryAOA);
       wsSummary["!cols"] = [{ wch: 32 }, { wch: 16 }, { wch: 22 }, { wch: 32 }, { wch: 18 }];
+      applyExcelStyles(wsSummary);
       XLSX.utils.book_append_sheet(wb, wsSummary, "Monthly Top Sheet");
 
-      // Tab 2: Consolidated Daily Sheets for this month
+      // Tab 2: Daily Sheets for this month
       let dailyAOA = [];
       list.forEach(s => {
         dailyAOA = dailyAOA.concat(buildSheetAOA(s));
       });
       const wsDaily = XLSX.utils.aoa_to_sheet(dailyAOA);
       wsDaily["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 36 }, { wch: 14 }, { wch: 16 }];
+      applyExcelStyles(wsDaily);
       XLSX.utils.book_append_sheet(wb, wsDaily, "Daily Sheets");
 
       const fileName = `ASM_Ledger_${MONTHS[m]}_${y}.xlsx`;
@@ -2423,8 +2021,9 @@
       toast(`এক্সেল ডাউনলোড সফল: ${fileName}`, "ok");
     }
 
-    /* 2. Export All Months of the Year Together (Yearly Top Sheet + Month Worksheets) */
+    /* 2. Export All Months Together (Officer/Admin Only) */
     function exportExcelYear() {
+      if (!needOfficer()) return;
       if (typeof XLSX === "undefined") {
         return toast("এক্সেল লাইব্রেরি লোড হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।", "warn");
       }
@@ -2441,9 +2040,10 @@
       const yearlyAOA = buildYearlySummaryAOA(y);
       const wsYearly = XLSX.utils.aoa_to_sheet(yearlyAOA);
       wsYearly["!cols"] = [{ wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 22 }, { wch: 18 }, { wch: 18 }];
+      applyExcelStyles(wsYearly);
       XLSX.utils.book_append_sheet(wb, wsYearly, "Yearly Summary");
 
-      // Individual Tabs for each Month that has data
+      // Individual Tabs for each Month
       MONTHS.forEach((mName, mIdx) => {
         const mList = db.sheets.filter(s => s.year === y && s.month === mIdx).sort((a,b) => a.serial - b.serial || a.date.localeCompare(b.date));
         if (mList.length > 0) {
@@ -2459,7 +2059,7 @@
 
           const wsMonth = XLSX.utils.aoa_to_sheet(monthAOA);
           wsMonth["!cols"] = [{ wch: 26 }, { wch: 16 }, { wch: 36 }, { wch: 14 }, { wch: 16 }];
-          // Excel tab names cannot exceed 31 chars
+          applyExcelStyles(wsMonth);
           const tabName = mName.slice(0, 31);
           XLSX.utils.book_append_sheet(wb, wsMonth, tabName);
         }
