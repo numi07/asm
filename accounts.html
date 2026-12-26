@@ -12,13 +12,16 @@
   <meta name="apple-mobile-web-app-title" content="ASM Ledger" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-  <!-- PDF.js for rendering PDF documents to Canvas for Circle/Box Marking [1] -->
+  <!-- PDF.js for rendering PDF documents to Canvas for Circle/Box Marking -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
   </script>
+
+  <!-- SheetJS (XLSX) for Generating Professional Excel Workbooks -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
   <style>
     :root {
@@ -450,7 +453,7 @@
       border-radius: 4px;
     }
 
-    /* Annotation Modal: High Z-Index so it appears comfortably on top of any modal */
+    /* Annotation Modal: High Z-Index */
     #annotateModal {
       z-index: 120 !important;
       background: rgba(15,23,42,0.75) !important;
@@ -550,10 +553,10 @@
       color: #e2e8f0;
     }
 
-    /* Perfect A4 Print Constraints — ZERO browser header & footer margins (No Website URL/Title on print) */
+    /* Perfect A4 Print Constraints */
     @page { 
       size: A4 portrait; 
-      margin: 0 !important; /* Eliminates browser header (URL) and footer */
+      margin: 0 !important; 
     }
     @media print {
       html, body { 
@@ -581,7 +584,7 @@
         height: 297mm !important;
         max-height: 297mm !important;
         min-height: 297mm !important;
-        padding: 8mm 10mm !important; /* Natural internal sheet margins */
+        padding: 8mm 10mm !important;
         margin: 0 !important;
         page-break-after: always !important;
         break-after: page !important;
@@ -641,6 +644,9 @@
       <button id="newSheetBtn" class="btn green officer-btn" onclick="addSheet()">+ New Sheet</button>
       <button class="btn blue" onclick="printDoc('current')">Print / PDF (Current)</button>
       <button class="btn" onclick="printDoc('all')">Print / PDF (All Sheets)</button>
+      <!-- EXCEL EXPORT BUTTONS (Month & All Months/Year) -->
+      <button class="btn green" onclick="exportExcelMonth()" title="চলতি মাসের এক্সেল ডাউনলোড (Download Selected Month Excel)">📊 Excel (This Month)</button>
+      <button class="btn" style="background:#047857; color:#fff;" onclick="exportExcelYear()" title="পুরো বছরের সব মাসের এক্সেল ডাউনলোড (Download All Months Excel)">📊 Excel (All Months)</button>
       <button id="headsBtn" class="btn dark officer-btn" onclick="openHeads()">Heads</button>
       <button id="settingsBtn" class="btn dark officer-btn" onclick="openSettings()">Settings / D1</button>
     </div>
@@ -1110,7 +1116,6 @@
     }
 
     async function cloudPull(silent = false) {
-      // If user recently edited something locally, don't overwrite with stale cloud data
       if (Date.now() - lastLocalSaveTime < 6000) return;
 
       const base = (db.cfg.api || DEFAULT_API).replace(/\/+$/, "");
@@ -1120,7 +1125,6 @@
         const res = await fetch(`${base}/api/load`, { cache: "no-store" });
         if (res.ok) {
           const remoteData = await res.json();
-          // Double check race condition
           if (Date.now() - lastLocalSaveTime < 6000) return;
 
           if (remoteData && Array.isArray(remoteData.sheets) && Array.isArray(remoteData.heads)) {
@@ -1355,7 +1359,6 @@
       const years = [...yearSet].sort((a,b) => b - a);
       
       const cur = db.sheets.find(s => s.id === curSheetId);
-      // Prioritize active sheet's actual year and month
       const yVal = cur ? cur.year : (Number(document.getElementById("yearSel").value) || currentYear);
       const mVal = cur ? cur.month : (document.getElementById("monthSel").value === "" ? new Date().getMonth() : Number(document.getElementById("monthSel").value));
       
@@ -1403,7 +1406,6 @@
         return;
       }
 
-      // Temporarily blank document.title so no website name/URL is printed by the browser
       const origTitle = document.title;
       document.title = "";
 
@@ -1480,21 +1482,17 @@
         return toast("সঠিক তারিখ নয়!", "err");
       }
 
-      // 1. Update Sheet Object
       s.date = iso;
       s.year = d.getFullYear();
       s.month = d.getMonth();
       curSheetId = s.id;
 
-      // 2. Recompute all years so balance forward cascades correctly
       const allYears = [...new Set(db.sheets.map(x => x.year))];
       allYears.forEach(recompute);
 
-      // 3. Mark last local save time to block async race conditions
       lastLocalSaveTime = Date.now();
       saveDb(`তারিখ পরিবর্তন সম্পন্ন: ${fmtDateShort(s.date)}`);
 
-      // 4. Update dropdowns & immediate render
       initFilters();
       document.getElementById("yearSel").value = s.year;
       document.getElementById("monthSel").value = s.month;
@@ -2238,6 +2236,238 @@
       }
 
       closeAnnotateModal();
+    }
+
+    /* =========================================================================
+       EXCEL EXPORT SYSTEM (Month-by-Month & Full Year Together)
+       ========================================================================= */
+
+    function buildSheetAOA(s) {
+      const t = totals(s);
+      const activeHeads = db.heads.filter(h => h.active || (s.vouchers?.[h.id]?.length));
+      const totalRows = Math.max(activeHeads.length + 4, 30);
+      
+      const rows = [];
+      rows.push([db.cfg.company]);
+      rows.push([db.cfg.address || ""]);
+      rows.push([`Daily sheet of Receipt & Payment — Date: ${fmtDateShort(s.date)} (${new Date(s.date+'T00:00:00').toLocaleDateString('en-US',{weekday:'long'})}) | Sheet No: ${s.serial}`]);
+      rows.push([]);
+      rows.push(["Received", "Amount (Taka)", "Payment Head", "Vr. No.", "Amount (Taka)"]);
+
+      let lastSec = "";
+      for (let i = 0; i < totalRows; i++) {
+        const h = activeHeads[i];
+        let rTxt = "", rAmt = "";
+        if (i === 0) { rTxt = "Opening Balance"; rAmt = s.opening || 0; }
+        else if (i === 2) { rTxt = "Recvd from H/O"; rAmt = s.ho || ""; }
+        else if (i === 3) { rTxt = s.hoNote ? `On ${s.hoNote}` : ""; }
+        else if (i === 6) { rTxt = "Recvd from Others"; rAmt = s.other || ""; }
+        else if (i === 7) { rTxt = s.otherNote ? `On ${s.otherNote}` : ""; }
+
+        let pTxt = "", vr = "", pAmt = "";
+        if (h) {
+          if (h.sec && h.sec !== lastSec) {
+            lastSec = h.sec;
+            rows.push([rTxt, rAmt, `[ ${h.sec} ]`, "", ""]);
+            rTxt = ""; rAmt = "";
+          }
+          pTxt = h.name;
+          vr = t.vrText[h.id] || "";
+          pAmt = t.headSum[h.id] || "";
+        }
+        if (rTxt || rAmt || pTxt || vr || pAmt) {
+          rows.push([rTxt, rAmt, pTxt, vr, pAmt]);
+        }
+      }
+
+      rows.push(["", "", "TOTAL COSTS", "", t.costs]);
+      rows.push(["", "", "CASH IN HAND", "", t.cash]);
+      rows.push(["TOTAL RECEIVED", t.received, "TOTAL COSTS + CASH", "", t.costs + t.cash]);
+      rows.push([]);
+      rows.push(["Manager", "", "Managing Director", "", "Chairman"]);
+      rows.push([]);
+      rows.push(["--------------------------------------------------------------------------------"]);
+      rows.push([]);
+      return rows;
+    }
+
+    function buildMonthSummaryAOA(y, m, list) {
+      const first = list[0]?.serial ?? "-";
+      const last = list[list.length - 1]?.serial ?? "-";
+      const openBal = list[0]?.opening ?? 0;
+      const closeBal = list.length ? totals(list[list.length - 1]).cash : 0;
+      
+      let totHo = 0, totOther = 0, totCosts = 0;
+      const receiptLog = [];
+      const hMap = {};
+      db.heads.forEach(h => hMap[h.id] = 0);
+
+      list.forEach(s => {
+        const t = totals(s);
+        if (s.ho) {
+          totHo += Number(s.ho);
+          receiptLog.push([fmtDateShort(s.date), `Sheet #${s.serial}`, "Head Office (H/O)", s.hoNote || "-", Number(s.ho)]);
+        }
+        if (s.other) {
+          totOther += Number(s.other);
+          receiptLog.push([fmtDateShort(s.date), `Sheet #${s.serial}`, "Others", s.otherNote || "-", Number(s.other)]);
+        }
+        totCosts += t.costs;
+        db.heads.forEach(h => hMap[h.id] += t.headSum[h.id] || 0);
+      });
+
+      const totalReceivedMonth = openBal + totHo + totOther;
+
+      const rows = [];
+      rows.push([db.cfg.company]);
+      rows.push([db.cfg.address || ""]);
+      rows.push([`Monthly Summary (Top Sheet) — ${MONTHS[m]} ${y}`]);
+      rows.push([`Total Sheets: ${list.length} | Serial Range: Sheet No. ${first} to ${last}`]);
+      rows.push([]);
+      rows.push(["1. RECEIPTS & INFLOW SUMMARY"]);
+      rows.push(["Date", "Sheet No.", "Source", "Particulars / Mode / Note", "Amount (Taka)"]);
+      rows.push([list[0] ? fmtDateShort(list[0].date) : "-", "-", "Opening Balance", "Carried forward from previous month", openBal]);
+      
+      receiptLog.forEach(r => rows.push(r));
+      rows.push(["", "", "", "Total Received from H/O", totHo]);
+      rows.push(["", "", "", "Total Received from Others", totOther]);
+      rows.push(["", "", "", "TOTAL FUNDS AVAILABLE", totalReceivedMonth]);
+      rows.push([]);
+      
+      rows.push(["2. PAYMENT & COSTS SUMMARY"]);
+      rows.push(["Expenditure Head", "", "", "", "Amount (Taka)"]);
+      db.heads.filter(h => h.active || hMap[h.id] > 0).forEach(h => {
+        rows.push([h.name, "", "", "", hMap[h.id]]);
+      });
+      rows.push(["TOTAL COSTS FOR THE MONTH", "", "", "", totCosts]);
+      rows.push(["CLOSING CASH IN HAND", "", "", "", closeBal]);
+      rows.push([]);
+      rows.push(["Manager", "", "Managing Director", "", "Chairman"]);
+      return rows;
+    }
+
+    function buildYearlySummaryAOA(y) {
+      const allYearSheets = db.sheets.filter(s => s.year === y).sort((a,b) => a.date.localeCompare(b.date) || a.serial - b.serial);
+      let grandHo = 0, grandOther = 0, grandCosts = 0;
+      const initialOpen = allYearSheets[0]?.opening ?? 0;
+      const finalClose = allYearSheets.length ? totals(allYearSheets[allYearSheets.length - 1]).cash : 0;
+
+      const rows = [];
+      rows.push([db.cfg.company]);
+      rows.push([db.cfg.address || ""]);
+      rows.push([`Annual Statement (Yearly Top Sheet) — Financial Year: ${y}`]);
+      rows.push([`Generated: ${fmtDateShort(new Date().toISOString().slice(0,10))}`]);
+      rows.push([]);
+      rows.push(["Month", "Opening Balance", "Receipts (H/O+Others)", "Total Available", "Total Costs", "Closing Cash"]);
+
+      MONTHS.forEach((mName, mIdx) => {
+        const mSheets = allYearSheets.filter(s => s.month === mIdx);
+        if (!mSheets.length) {
+          rows.push([mName, 0, 0, 0, 0, 0]);
+          return;
+        }
+        const mOpen = mSheets[0].opening;
+        let mHo = 0, mOther = 0, mCosts = 0;
+        mSheets.forEach(s => {
+          mHo += Number(s.ho)||0;
+          mOther += Number(s.other)||0;
+          mCosts += totals(s).costs;
+        });
+        const mRecvd = mHo + mOther;
+        const mClose = totals(mSheets[mSheets.length - 1]).cash;
+        grandHo += mHo; grandOther += mOther; grandCosts += mCosts;
+
+        rows.push([mName, mOpen, mRecvd, mOpen + mRecvd, mCosts, mClose]);
+      });
+
+      rows.push([]);
+      rows.push(["TOTAL FOR YEAR", initialOpen, grandHo + grandOther, initialOpen + grandHo + grandOther, grandCosts, finalClose]);
+      rows.push(["NET ANNUAL CASH CLOSING BALANCE", "", "", "", "", finalClose]);
+      rows.push([]);
+      rows.push(["Manager", "", "Managing Director", "", "Chairman"]);
+      return rows;
+    }
+
+    /* 1. Export Current Month Excel (Monthly Top Sheet + Daily Sheets) */
+    function exportExcelMonth() {
+      if (typeof XLSX === "undefined") {
+        return toast("এক্সেল লাইব্রেরি লোড হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।", "warn");
+      }
+      const y = Number(document.getElementById("yearSel").value);
+      const m = Number(document.getElementById("monthSel").value);
+      const list = monthSheets();
+
+      if (!list.length) {
+        return toast(`${MONTHS[m]} ${y} এ কোনো শীট নেই এক্সপোর্ট করার মতো।`, "warn");
+      }
+
+      const wb = XLSX.utils.book_new();
+
+      // Tab 1: Monthly Top Sheet Summary
+      const summaryAOA = buildMonthSummaryAOA(y, m, list);
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryAOA);
+      wsSummary["!cols"] = [{ wch: 32 }, { wch: 16 }, { wch: 22 }, { wch: 32 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Monthly Top Sheet");
+
+      // Tab 2: Consolidated Daily Sheets for this month
+      let dailyAOA = [];
+      list.forEach(s => {
+        dailyAOA = dailyAOA.concat(buildSheetAOA(s));
+      });
+      const wsDaily = XLSX.utils.aoa_to_sheet(dailyAOA);
+      wsDaily["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 36 }, { wch: 14 }, { wch: 16 }];
+      XLSX.utils.book_append_sheet(wb, wsDaily, "Daily Sheets");
+
+      const fileName = `ASM_Ledger_${MONTHS[m]}_${y}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      toast(`এক্সেল ডাউনলোড সফল: ${fileName}`, "ok");
+    }
+
+    /* 2. Export All Months of the Year Together (Yearly Top Sheet + Month Worksheets) */
+    function exportExcelYear() {
+      if (typeof XLSX === "undefined") {
+        return toast("এক্সেল লাইব্রেরি লোড হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।", "warn");
+      }
+      const y = Number(document.getElementById("yearSel").value);
+      const allYearSheets = db.sheets.filter(s => s.year === y);
+
+      if (!allYearSheets.length) {
+        return toast(`${y} সালে কোনো শীট পাওয়া যায়নি।`, "warn");
+      }
+
+      const wb = XLSX.utils.book_new();
+
+      // Tab 1: Yearly Statement
+      const yearlyAOA = buildYearlySummaryAOA(y);
+      const wsYearly = XLSX.utils.aoa_to_sheet(yearlyAOA);
+      wsYearly["!cols"] = [{ wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 22 }, { wch: 18 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, wsYearly, "Yearly Summary");
+
+      // Individual Tabs for each Month that has data
+      MONTHS.forEach((mName, mIdx) => {
+        const mList = db.sheets.filter(s => s.year === y && s.month === mIdx).sort((a,b) => a.serial - b.serial || a.date.localeCompare(b.date));
+        if (mList.length > 0) {
+          let monthAOA = buildMonthSummaryAOA(y, mIdx, mList);
+          monthAOA.push([]);
+          monthAOA.push(["================================================================================"]);
+          monthAOA.push([`DAILY SHEETS OF ${mName.toUpperCase()} ${y}`]);
+          monthAOA.push(["================================================================================"]);
+          monthAOA.push([]);
+          mList.forEach(s => {
+            monthAOA = monthAOA.concat(buildSheetAOA(s));
+          });
+
+          const wsMonth = XLSX.utils.aoa_to_sheet(monthAOA);
+          wsMonth["!cols"] = [{ wch: 26 }, { wch: 16 }, { wch: 36 }, { wch: 14 }, { wch: 16 }];
+          // Excel tab names cannot exceed 31 chars
+          const tabName = mName.slice(0, 31);
+          XLSX.utils.book_append_sheet(wb, wsMonth, tabName);
+        }
+      });
+
+      const fileName = `ASM_Ledger_Full_Year_${y}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      toast(`পুরো বছরের এক্সেল ডাউনলোড সম্পন্ন: ${fileName}`, "ok");
     }
 
     function getTopKey() {
